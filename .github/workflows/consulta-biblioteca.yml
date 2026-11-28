@@ -1,0 +1,28 @@
+name: Conferir leitura da Biblioteca
+on:
+  push:
+    branches: [codex/consulta-biblioteca-20261128]
+permissions:
+  contents: read
+jobs:
+  consulta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Consultar os destinos oficiais pelo cockpit
+        env:
+          COCKPIT_USER: ${{ secrets.COCKPIT_USER }}
+          COCKPIT_PASSWORD: ${{ secrets.COCKPIT_PASSWORD }}
+        run: |
+          node --input-type=module <<'JS'
+          import { login } from './art_runner.mjs';
+          const cookie=await login();
+          const r=await fetch('https://abrev-cockpit.administradorabrev.workers.dev/api/integrations/drive/library',{headers:{cookie}});
+          const d=await r.json().catch(()=>({error:'NON_JSON'}));
+          console.log(JSON.stringify({http:r.status,ready:d.ready,error:d.error,upstream:d.status,sourceFolder:d.sourceFolder,noteFolder:d.noteFolder,catalog:d.catalog,sheet:d.sheet,protocol:d.protocolVersion}));
+          if(!r.ok||!d.ready||d.sheet!=='01_ACERVO')process.exitCode=1;
+          JS
