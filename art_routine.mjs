@@ -375,8 +375,10 @@ async function run(listId = LIST_RASCUNHO, { dryRun = false, refazer = false, re
         ({ runId, files } = await produceArts(briefing, dir));
       }
       if (achado) await bco.registrarUso(achado.arquivo).catch(() => {});
-      // Guarda do tema: confere a primeira arte do lote ANTES de anexar qualquer coisa.
-      if (!temaConferido && files.length) {
+      // Guarda do tema: DESLIGADA em 29/11/2026. O cockpit passou a alternar fundos claros e
+      // escuros (rodízio da paleta), então arte clara deixou de ser sinal de erro. Fica o
+      // código para religar se um dia o tema voltar a ser fixo (troque false por true).
+      if (false && !temaConferido && files.length) {
         temaConferido = true;
         const escuro = await isDarkArt(files[0].file);
         if (escuro === null) console.log("  (puppeteer indisponível: guarda do tema desativada)");
