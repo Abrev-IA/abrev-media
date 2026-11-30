@@ -1,0 +1,25 @@
+name: Prévia stories 03-12
+on:
+  push:
+    branches: [codex/teste-selo-rodape-20261129]
+permissions:
+  contents: read
+jobs:
+  previa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node qa-stories.mjs
+        env:
+          COCKPIT_USER: ${{ secrets.COCKPIT_USER }}
+          COCKPIT_PASSWORD: ${{ secrets.COCKPIT_PASSWORD }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: previa-03-12
+          path: |
+            stories-03-12.png
+            plano-e-legenda.md
