@@ -1,0 +1,23 @@
+name: Prévia carrossel 01-12
+on:
+  push:
+    branches: [codex/teste-logo-por-fundo-20261129]
+permissions:
+  contents: read
+jobs:
+  previa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node qa-carrossel.mjs
+        env:
+          COCKPIT_USER: ${{ secrets.COCKPIT_USER }}
+          COCKPIT_PASSWORD: ${{ secrets.COCKPIT_PASSWORD }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: previa-01-12
+          path: '*.png'
