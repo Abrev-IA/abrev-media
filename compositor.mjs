@@ -178,6 +178,16 @@ async function buildHtml(spec) {
   .t-teal:not(.com-foto) h1 .hl{color:var(--navy)}
   .t-teal .veu{background:linear-gradient(180deg,rgba(4,70,74,.95) 0%,rgba(4,70,74,.86) 32%,
     rgba(6,110,115,.50) 56%,rgba(4,70,74,.62) 78%,rgba(4,70,74,.96) 100%)}
+  /* Véus claros: a capa com foto de uma publicação clara leva o véu da mesma cor das páginas
+     internas, para o carrossel inteiro ficar num fundo só. Texto navy por cima. */
+  .t-creme .veu{background:linear-gradient(180deg,rgba(254,251,245,.96) 0%,rgba(254,251,245,.88) 32%,
+    rgba(254,251,245,.60) 56%,rgba(254,251,245,.72) 78%,rgba(254,251,245,.97) 100%)}
+  .t-lima .veu{background:linear-gradient(180deg,rgba(160,195,66,.96) 0%,rgba(160,195,66,.88) 32%,
+    rgba(160,195,66,.58) 56%,rgba(160,195,66,.70) 78%,rgba(160,195,66,.97) 100%)}
+  .t-celeste .veu{background:linear-gradient(180deg,rgba(50,185,234,.96) 0%,rgba(50,185,234,.88) 32%,
+    rgba(50,185,234,.58) 56%,rgba(50,185,234,.70) 78%,rgba(50,185,234,.97) 100%)}
+  .t-amarelo .veu{background:linear-gradient(180deg,rgba(254,201,21,.96) 0%,rgba(254,201,21,.88) 32%,
+    rgba(254,201,21,.58) 56%,rgba(254,201,21,.70) 78%,rgba(254,201,21,.97) 100%)}
   #card.t-creme{background:var(--creme)}
   #card.t-lima{background:linear-gradient(158deg,#AFCE55 0%,var(--green) 55%,#93B53A 100%)}
   #card.t-celeste{background:linear-gradient(158deg,#45C2EF 0%,var(--sky) 55%,#28A9D8 100%)}
