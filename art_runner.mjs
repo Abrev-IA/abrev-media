@@ -134,7 +134,13 @@ async function runStream(cookie, id, body, timeoutMs = 900000) {
       signal: ctrl.signal,
     });
     if (!res.ok && res.headers.get("content-type")?.includes("json")) {
-      throw new Error(`run ${res.status}: ${JSON.stringify(await res.json())}`);
+      const json = await res.json();
+      // A triagem pode perguntar também no meio de uma revisão (422 needsInformation).
+      // Devolve as perguntas para quem chamou responder e reenviar, como faz a tela.
+      if (res.status === 422 && json.needsInformation && json.questions?.length) {
+        return { needsInformation: true, questions: json.questions };
+      }
+      throw new Error(`run ${res.status}: ${JSON.stringify(json)}`);
     }
     let buf = "", result = null;
     const dec = new TextDecoder();
@@ -194,9 +200,21 @@ async function ensureApproved(cookie, id, maxRevise = 1) {
       reason.replace(/\s+/g, " ").slice(0, 300) +
       " Reescreva o texto mais enxuto para caber com folga, preservando os fatos essenciais " +
       "da fonte aprovada. Mantenha o tom executivo.";
-    await runStream(cookie, id, { action: "revise", feedback });
+    await reviseRespondendo(cookie, id, feedback);
   }
   return false;
+}
+
+// Revise que responde à triagem. A tela do cockpit faz assim: reenvia o ajuste com cada
+// pergunta seguida da resposta, uma por linha. Até 3 rodadas de perguntas.
+async function reviseRespondendo(cookie, id, feedback) {
+  let texto = feedback;
+  for (let rodada = 0; rodada < 3; rodada++) {
+    const r = await runStream(cookie, id, { action: "revise", feedback: texto });
+    if (!r?.needsInformation) return r;
+    texto = [texto, ...r.questions.map((q) => `${q.question} ${AUTO_ANSWER}`)].join("\n");
+  }
+  throw new Error("Triagem da revisão continuou pedindo esclarecimentos após respostas automáticas.");
 }
 
 // Lista as artes aprovadas (ARTE_PNG com approved=true), em ordem de página.
@@ -264,7 +282,7 @@ if (process.argv[1] && import.meta.url === (await import("node:url")).pathToFile
     objetivo: "Abrir novembro posicionando a logística reversa como parte do planejamento do varejo antes do pico (Black Friday). Devoluções e trocas precisam entrar no calendário agora.",
     canais: ["Instagram", "LinkedIn"],
     formatos: ["Carrossel"],
-    fonte: "Posicionamento ABREV sobre logística reversa; custo setorial ~R$ 59 bi (cobertura Estadão/Brasil Inovador, set/2026). Só dados públicos; não inventar. Tom executivo B2B, editorial e cativante.",
+    fonte: "Usar apenas conteúdo da Biblioteca Técnica ABREV (Catálogo Mestre); nenhum número fora do briefing. Tom executivo B2B, editorial e cativante.",
     dimensoes: "1024x1024",
     paginas: 3,
   };
