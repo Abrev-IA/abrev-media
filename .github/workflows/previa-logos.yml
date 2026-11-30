@@ -1,0 +1,27 @@
+name: Prévia carrossel fundos por publicação
+on:
+  push:
+    branches: [codex/previas-fundo-unico-20261129]
+permissions:
+  contents: read
+jobs:
+  previa:
+    strategy:
+      fail-fast: false
+      matrix:
+        dia: ['01','03']
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node qa-carrossel.mjs ${{ matrix.dia }}
+        env:
+          COCKPIT_USER: ${{ secrets.COCKPIT_USER }}
+          COCKPIT_PASSWORD: ${{ secrets.COCKPIT_PASSWORD }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: previa-${{ matrix.dia }}-12
+          path: '*.png'
