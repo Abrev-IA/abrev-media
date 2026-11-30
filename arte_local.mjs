@@ -99,14 +99,16 @@ export function beatsDeStory(desc) {
 
 // Devolve a lista de specs prontos para o compositor. `foto` é o caminho da imagem do
 // banco (pode faltar: a peça então sai tipográfica, que é melhor que peça sem arte).
-// Rodízio de fundos. `variante` é um número estável da peça (o dia do mês serve): a mesma
-// peça sai sempre igual, e peças vizinhas saem diferentes. Antes tudo era navy ou foto.
-//   stories        → tipográfico em fundo claro, girando creme/lima/celeste/amarelo
-//   capa e post    → foto com véu navy ou teal, alternando
-//   miolo carrossel→ creme na 1ª página interna, depois teal/lima/celeste
+// Rodízio de fundos ENTRE publicações, nunca dentro de uma. `variante` é um número estável
+// da peça (o dia do mês serve): a mesma peça sai sempre igual, e peças vizinhas saem com
+// fundos diferentes. Dentro de um carrossel TODAS as páginas usam o mesmo fundo; a capa com
+// foto leva o véu da mesma cor (regra do Alan, 29/11/2026 — antes o miolo trocava de cor
+// a cada página).
+//   stories          → tipográfico em fundo claro, girando creme/lima/celeste/amarelo
+//   post e carrossel → um fundo da paleta por publicação; foto vira fundo com véu dessa cor
 const CLAROS = ["creme", "lima", "celeste", "amarelo"];
-const temaFoto = (v) => (v % 2 ? "teal" : "navy");
-const temaMiolo = (v, i) => (i === 0 ? "creme" : ["teal", "lima", "celeste"][(v + i) % 3]);
+const TEMAS = ["navy", "teal", "creme", "lima", "celeste", "amarelo"];
+const temaDaPublicacao = (v) => TEMAS[((v % TEMAS.length) + TEMAS.length) % TEMAS.length];
 
 export function paginasDoCard(card, { formato = "post", paginas = 3, foto = null, variante = 0 } = {}) {
   const tema = temaDoCard(card.name);
@@ -136,7 +138,7 @@ export function paginasDoCard(card, { formato = "post", paginas = 3, foto = null
 
   if (paginas <= 1) {
     return [{
-      formato: "post", kind: foto ? "foto" : "quote", tema: foto ? temaFoto(variante) : "creme",
+      formato: "post", kind: foto ? "foto" : "quote", tema: temaDaPublicacao(variante),
       title, highlight,
       image: foto || undefined,
       subtitle: foto ? primeiraFrase(partes[0] || "") : undefined,
@@ -152,15 +154,16 @@ export function paginasDoCard(card, { formato = "post", paginas = 3, foto = null
   const total = 1 + corpo.length;
   const selo = (i) => `${String(i + 1).padStart(2, "0")}/${String(total).padStart(2, "0")}`;
 
+  const temaPub = temaDaPublicacao(variante);
   const capa = {
-    formato: "post", kind: foto ? "foto" : "cover", tema: foto ? temaFoto(variante) : "navy",
+    formato: "post", kind: foto ? "foto" : "cover", tema: temaPub,
     title, highlight,
     image: foto || undefined,
     subtitle: primeiraFrase(partes[0] || ""),
     badge: selo(0), source: assinatura,
   };
   return [capa, ...corpo.map((p, i) => ({
-    formato: "post", kind: "texto", tema: temaMiolo(variante, i),
+    formato: "post", kind: "texto", tema: temaPub,
     quote: paraPagina(p),
     badge: selo(i + 1),
     source: i === corpo.length - 1 ? assinatura : undefined,
