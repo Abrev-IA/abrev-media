@@ -55,22 +55,9 @@ const COMPOSITION_HINT =
   " informações por página, preservando os fatos. Priorize legibilidade e respiro;" +
   " o Designer ajusta a quebra de linhas conforme a composição.";
 
-// Quando sobe uma foto do banco, o Designer precisa saber que ela e PARA USAR, nao uma
-// referencia de composicao a imitar. Sem isso ele tende a gerar imagem nova do zero.
-const REFERENCE_HINT =
-  " IMAGEM ANEXADA: a foto enviada como midia de apoio e o conteudo grafico desta peca." +
-  " Use graphicMode 'reference' e preserve essa fotografia; NAO gere imagem nova." +
-  " Componha o texto ao redor dela e escolha o tema de fundo que melhor a valoriza.";
-
-// A regra da ABREV nao e contra imagem gerada: e contra imagem que nao parece real.
-// Render fotorrealista passa; cartoon, vetor e ilustracao nao. Vale tanto para o que a
-// esteira gerar quanto para o que ela reaproveitar.
-const REALISMO_HINT =
-  " REALISMO OBRIGATORIO: a imagem desta peca deve ser fotografica ou indistinguivel de" +
-  " uma fotografia — cena real de operacao, produto ou pessoas, com luz e textura criveis." +
-  " PROIBIDO cartoon, desenho, ilustracao, vetor, flat design, arte conceitual e 3D" +
-  " estilizado. Na duvida entre ilustrar e nao ter imagem, use graphicMode 'none' e faca" +
-  " a peca tipografica.";
+// A referência fotográfica pertence à capa; as internas são tipográficas.
+const REFERENCE_HINT = " Preserve a foto original anexada na capa, com véu na cor da publicação.";
+const REALISMO_HINT = " Use apenas fotografias do acervo autorizado, quando disponíveis. Nas páginas internas use a cor sólida da publicação, tipografia e símbolo oficial como marca de água. É proibido gerar imagens ou ilustrar cenas.";
 
 function toPayload(b) {
   const payload = {

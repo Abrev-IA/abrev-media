@@ -79,7 +79,7 @@ function buildBriefing(card, fmt) {
   const caption = legendaDoCard(card.desc);
   const tema = card.name.replace(/^\d{2}\/\d{2}\s*·\s*[^·]+·\s*/, "").trim();
   return {
-    objetivo: `${tema}. ${caption}`.slice(0, 650),
+    objetivo: `${card.name.match(/^\d{2}\/\d{2}\s*·\s*/)?.[0] || ""}${tema}. ${caption}`.slice(0, 650),
     canais: ["Instagram", "LinkedIn"],
     formatos: fmt.formatos,
     fonte: card.officialSource || "Siga a fonte técnica indicada no briefing e consulte a Biblioteca ABREV para afirmações técnicas.",
@@ -406,7 +406,7 @@ async function run(listId = LIST_RASCUNHO, { dryRun = false, refazer = false, re
         return null;
       }) : null;
 
-      await trello(`/cards/${card.id}/actions/comments`, { text: `🎨 ${files.length} arte(s) no tema escuro ${local ? "compostas localmente (sem custo de API)" : `geradas pela esteira do cockpit (run ${runId})`}.${reel ? ` 🎬 Reel de ${reel.duracao}s montado com footage de ${reel.origem}.` : ""}${removidas ? ` Versão anterior removida (${removidas}).` : ""}` }, "POST");
+      await trello(`/cards/${card.id}/actions/comments`, { text: `🎨 ${files.length} arte(s) ${local ? "compostas localmente (sem custo de API)" : `geradas pela esteira do cockpit (run ${runId})`}.${reel ? ` 🎬 Reel de ${reel.duracao}s montado com footage de ${reel.origem}.` : ""}${removidas ? ` Versão anterior removida (${removidas}).` : ""}` }, "POST");
       console.log("  OK —", files.length, "arte(s) anexada(s)." + (reel ? " + reel." : "") + (removidas ? ` ${removidas} antiga(s) removida(s).` : ""));
       summary.push(`OK(${files.length}) ${card.name}`);
       paginasHoje += fmt.paginas;
