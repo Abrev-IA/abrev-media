@@ -42,7 +42,11 @@ async function trello(path, params = {}, method = "GET") {
 }
 
 function parseFormat(name) {
-  const n = name.toLowerCase();
+  // O formato é o campo do meio ("01/12 · Stories · apoio ao Carrossel ..."). Ler o nome
+  // inteiro fazia o stories de apoio virar carrossel (ou capa de reel com vídeo, ou ser
+  // pulado como newsletter) porque o resto do nome cita o formato da peça apoiada.
+  const n = (name.split("·")[1] || name).toLowerCase();
+  if (n.includes("stories")) return { formatos: ["Post estático"], paginas: 1, dimensoes: "1024x1536" };
   if (n.includes("newsletter")) return { skip: true, reason: "newsletter (artigo, sem arte)" };
   if (n.includes("carrossel")) return { formatos: ["Carrossel"], paginas: 3 };
   if (n.includes("reel")) return { formatos: ["Post estático"], paginas: 1, cover: true }; // capa do reel
@@ -83,7 +87,7 @@ function buildBriefing(card, fmt) {
     canais: ["Instagram", "LinkedIn"],
     formatos: fmt.formatos,
     fonte: card.officialSource || "Siga a fonte técnica indicada no briefing e consulte a Biblioteca ABREV para afirmações técnicas.",
-    dimensoes: "1024x1024",
+    dimensoes: fmt.dimensoes || "1024x1024",
     paginas: fmt.paginas,
   };
 }
