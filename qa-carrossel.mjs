@@ -9,6 +9,8 @@ const day=process.argv[2];
 const expected=day==='01'?'navy':'creme';
 original.run.payload[0]=day+'/12/2026 · '+original.run.payload[0];
 original.run.payload[7]='auto';
+original.run.payload[0]=original.run.payload[0].replace(/REALISMO OBRIGATORIO:[\s\S]*?peca tipografica\./gi,'Use foto aprovada do acervo apenas na capa, quando disponível. As páginas internas são tipográficas com fundo sólido.');
+original.run.payload[99]=String(original.run.payload[99]||'')+' Cena da capa: conferência de devoluções no varejo, com foto do banco aprovado quando disponível. Nas páginas internas usar somente texto sobre fundo sólido e marca de água oficial.';
 const form=new FormData();form.set('flowKey','conteudo');form.set('payload',JSON.stringify(original.run.payload));
 const created=await fetch(base,{method:'POST',headers:{cookie},body:form});const data=await created.json();
 if(!created.ok)throw Error(JSON.stringify({error:data.error,questions:data.questions}));
