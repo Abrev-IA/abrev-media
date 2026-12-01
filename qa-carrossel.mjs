@@ -3,5 +3,33 @@ import {writeFile} from 'node:fs/promises';
 const base='https://abrev-cockpit.administradorabrev.workers.dev/api/workflows';
 const cookie=await login();
 const read=async id=>{const r=await fetch(base+'/'+id,{headers:{cookie}});if(!r.ok)throw Error('consulta '+r.status);return r.json()};
-for(const id of ['88315cb0-a836-4c4c-8e73-929ace666df3','5f80627e-b307-4ca5-8e52-c45f4a316198','42f7ba81-233d-4c17-9555-21e89048f491','ee96ecb8-13eb-4107-8c97-bef7605e7a2c']){
-const {run,events}=await read(id);console.log('DIAG',JSON.stringify({id,created:run.createdAt,choice:run.payload[7],date:run.payload[8],prefix:run.payload[0].slice(0,90),fmt:run.payload[2],events:events.filter(e=>e.eventType==='PUBLICATION_BACKGROUND').map(e=>e.detail),backgrounds:(await listApprovedArts(cookie,id)).map(a=>a.meta.brand.background)}))}
+const original=await read('53658915-4dac-4bbe-af11-d7634b2638e6');
+if(original.run.fileName)throw Error('Briefing usa um anexo que precisa ser preservado.');
+const day=process.argv[2];
+const expected=({'01':'teal','03':'lima','05':'amarelo'})[day];
+original.run.payload[8]=day+'/12/2026';
+original.run.payload[7]='auto';
+original.run.payload[0]=original.run.payload[0].replace(/REALISMO OBRIGATORIO:[\s\S]*?peca tipografica\./gi,'Use foto aprovada do acervo apenas na capa, quando disponível. As páginas internas são tipográficas com fundo sólido.');
+original.run.payload[99]=String(original.run.payload[99]||'')+' Cena da capa: conferência de devoluções no varejo, com foto do banco aprovado quando disponível. Nas páginas internas usar somente texto sobre fundo sólido e marca de água oficial.';
+const form=new FormData();form.set('flowKey','conteudo');form.set('payload',JSON.stringify(original.run.payload));
+const created=await fetch(base,{method:'POST',headers:{cookie},body:form});const data=await created.json();
+if(!created.ok)throw Error(JSON.stringify({error:data.error,questions:data.questions}));
+const id=data.run.id;console.log('Protocolo: '+id);
+const start=await fetch(base+'/'+id,{method:'PATCH',headers:{cookie,'content-type':'application/json',accept:'application/x-ndjson'},body:JSON.stringify({action:'start'})});
+await start.text();
+const detail=await read(id);
+console.log('Estado: '+detail.run.status);
+for(const e of detail.events.slice(-5))console.log(e.eventType+' '+e.detail.slice(0,280));
+const selection=detail.events.find(e=>e.eventType==='PUBLICATION_BACKGROUND');
+if(!selection?.detail.includes('publicação: '+expected+'.'))throw Error('Fundo ausente no protocolo');
+console.log(selection.detail);
+const arts=await listApprovedArts(cookie,id);if(!arts.length)throw Error('PNG aprovado ausente');
+if(arts.length!==3)throw Error('Quantidade de páginas: '+arts.length);
+for(const a of arts){
+ const b=a.meta.brand;if(!b||!a.meta.approved||!a.meta.logoProvenance)throw Error('Comprovante incompleto');
+ if(a.meta.publicationBackground?.date!=='2026-12-'+day||a.meta.publicationBackground?.source!=='campo 8'||b.background!==expected||(!a.title.includes('1/3')&&b.photoVeil))throw Error('Fundo incorreto');
+ const dark=['navy','teal'].includes(b.background);
+ if(b.variant!==(dark?'branco':'colorido')||a.meta.logoProvenance.fileId!==b.fileId)throw Error('Variante incorreta');
+ console.log('PAGINA '+JSON.stringify({pagina:a.title,tema:b.background,veu:b.photoVeil,logo:b.variant,id:a.artifactId}));
+ await downloadArt(cookie,id,a.artifactId,day+'-12-pagina-'+a.title.match(/(\d)\/3/)[1]+'.png');
+}

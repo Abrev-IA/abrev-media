@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        dia: ['01']
+        dia: ['01','03','05']
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -21,3 +21,7 @@ jobs:
         env:
           COCKPIT_USER: ${{ secrets.COCKPIT_USER }}
           COCKPIT_PASSWORD: ${{ secrets.COCKPIT_PASSWORD }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: previa-${{ matrix.dia }}-12
+          path: '*.png'
