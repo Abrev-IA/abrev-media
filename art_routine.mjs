@@ -46,10 +46,10 @@ function parseFormat(name) {
   // inteiro fazia o stories de apoio virar carrossel (ou capa de reel com vídeo, ou ser
   // pulado como newsletter) porque o resto do nome cita o formato da peça apoiada.
   const n = (name.split("·")[1] || name).toLowerCase();
-  if (n.includes("stories")) return { formatos: ["Post estático"], paginas: 1, dimensoes: "1024x1536" };
+  if (n.includes("stories")) return { formatos: ["Story"], paginas: 1, dimensoes: "1024x1536" };
   if (n.includes("newsletter")) return { skip: true, reason: "newsletter (artigo, sem arte)" };
   if (n.includes("carrossel")) return { formatos: ["Carrossel"], paginas: 3 };
-  if (n.includes("reel")) return { formatos: ["Post estático"], paginas: 1, cover: true }; // capa do reel
+  if (n.includes("reel")) return { formatos: ["Capa de reel"], paginas: 1, cover: true }; // capa do reel
   return { formatos: ["Post estático"], paginas: 1 };
 }
 
@@ -84,6 +84,7 @@ function buildBriefing(card, fmt) {
   const tema = card.name.replace(/^\d{2}\/\d{2}\s*·\s*[^·]+·\s*/, "").trim();
   return {
     objetivo: `${card.name.match(/^\d{2}\/\d{2}\s*·\s*/)?.[0] || ""}${tema}. ${caption}`.slice(0, 650),
+    dataPublicacao: card.dataPublicacao || card.name.match(/^(\d{2}\/\d{2}\/\d{4})(?=\s*·)/)?.[1] || (card.due && card.name.startsWith(card.due.slice(8,10)+"/"+card.due.slice(5,7)) ? card.due.slice(0,10).split("-").reverse().join("/") : undefined),
     canais: ["Instagram", "LinkedIn"],
     formatos: fmt.formatos,
     fonte: card.officialSource || "Siga a fonte técnica indicada no briefing e consulte a Biblioteca ABREV para afirmações técnicas.",
@@ -219,7 +220,7 @@ async function run(listId = LIST_RASCUNHO, { dryRun = false, refazer = false, re
   const footageUsado = [];
   // Mesma ideia para as fotos das artes.
   const fotosUsadas = [];
-  const cards = await trello(`/lists/${listId}/cards`, { fields: "name,desc", attachments: "true", attachment_fields: "name,isUpload" });
+  const cards = await trello(`/lists/${listId}/cards`, { fields: "name,desc,due", attachments: "true", attachment_fields: "name,isUpload" });
   console.log(`${cards.length} card(s) em Rascunho.${dryRun ? "  [DRY-RUN: nada é gerado, nenhum crédito gasto]" : ""}${refazer ? "  [REFAZER: substitui a arte existente]" : ""}`);
   const summary = [];
   let temaConferido = false, interrompido = null;
@@ -285,6 +286,7 @@ async function run(listId = LIST_RASCUNHO, { dryRun = false, refazer = false, re
         if(review.auditor!=="A99" || review.bib!==proof[1] || ![feed,story].includes(card.name) ||
            legendaDoCard(card.desc)!==(card.name===story?review.stories:review.legenda).trim() ||
            (card.desc.match(/^\[VISUAL\] ([\s\S]*?)\r?\n\[ACERVO\]/m)?.[1]||"").trim()!==review.visual.trim()) throw Error("Cartão diverge da versão aprovada.");
+        if(Number.isInteger(Number(review.ano)) && Number(review.ano)>=2000)card.dataPublicacao=date+"/"+review.ano;
         card.officialSource=[review.bib,review.tituloFonte,review.trecho,review.nota].join("\n");
       } catch(error) {
         summary.push("BLOQUEADO "+card.name+" — "+error.message); process.exitCode=1; continue;

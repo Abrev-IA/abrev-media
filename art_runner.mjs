@@ -67,6 +67,7 @@ function toPayload(b) {
     3: (b.fonte || "") + COMPOSITION_HINT,
   };
   if (["1024x1024", "1024x1536", "1536x1024"].includes(b.dimensoes)) payload[5] = b.dimensoes;
+  if (b.dataPublicacao) payload[8] = b.dataPublicacao;
   if (b.paginas) payload[6] = String(b.paginas);
   return payload;
 }
