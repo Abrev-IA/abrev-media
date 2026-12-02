@@ -182,11 +182,15 @@ async function publishCard(card) {
       }
       return ids;
     }
-    const ids = hosted.length === 1
-      ? [hosted[0].video
-        ? await publishReel({ videoUrl: hosted[0].up.cdnUrl, caption })
-        : await publishImage({ imageUrl: hosted[0].up.cdnUrl, caption })]
-      : [await publishCarousel({ items: hosted.map((h) => h.up.cdnUrl), caption })];
+    // Card de reel traz o vídeo E a capa gerada pela esteira. Antes, dois anexos viravam
+    // carrossel misto; agora, havendo vídeo, sai reel, e a primeira imagem vira a capa.
+    const video = hosted.find((h) => h.video);
+    const capa = hosted.find((h) => !h.video);
+    const ids = video
+      ? [await publishReel({ videoUrl: video.up.cdnUrl, caption, coverUrl: capa?.up.cdnUrl })]
+      : hosted.length === 1
+        ? [await publishImage({ imageUrl: hosted[0].up.cdnUrl, caption })]
+        : [await publishCarousel({ items: hosted.map((h) => h.up.cdnUrl), caption })];
     // LinkedIn depois do Instagram: falha aqui não desfaz o post do Instagram; vira aviso.
     const imgs = hosted.filter((h) => !h.video);
     if (imgs.length) {
@@ -222,7 +226,8 @@ async function run(dry) {
     const media = (card.attachments || []).filter((a) => a.isUpload && (isVideo(a) || isImage(a)));
     const fmt = isStoryCard(card)
       ? `story x${media.length}`
-      : media.length > 1 ? "carrossel" : media.length === 1 ? (isVideo(media[0]) ? "reel" : "imagem") : "SEM MÍDIA";
+      : media.some(isVideo) ? (media.length > 1 ? "reel com capa" : "reel")
+      : media.length > 1 ? "carrossel" : media.length === 1 ? "imagem" : "SEM MÍDIA";
     if (dry) { console.log(`DRY: publicaria "${n}" (${fmt}, ${media.length} anexo(s))`); continue; }
     try {
       const mediaIds = await publishCard(card);
