@@ -1,0 +1,19 @@
+name: Validar postagem técnica com fonte automática
+on:
+  push:
+    branches: [codex/validar-fonte-automatica]
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node validar-fonte-automatica.mjs
+        env:
+          COCKPIT_BASE: https://abrev-cockpit.administradorabrev.workers.dev
+          COCKPIT_USER: ${{ secrets.COCKPIT_USER }}
+          COCKPIT_PASSWORD: ${{ secrets.COCKPIT_PASSWORD }}
