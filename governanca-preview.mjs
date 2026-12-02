@@ -26,7 +26,16 @@ async function pdf(){
 async function pesquisa(){
  const question='qual a taxa de devolução no varejo de moda?';
  const reg=JSON.parse(await api('/api/pesquisas/exploratorias',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({assunto:'varejo de moda',pergunta:question})}));
- const data=await start(reg.protocolo);assert.equal(data.run.approvalDecision,'APROVADO');const answer=data.artifacts.findLast(a=>a.artifactType==='ENTREGAVEL_OPENAI').content;
+ const original=JSON.parse(await api('/api/workflows/'+reg.protocolo));
+ const form=new FormData();form.set('flowKey','biblioteca');form.set('allowDuplicate','true');form.set('payload',JSON.stringify({...original.run.payload,94:'previa'}));
+ const registered=JSON.parse(await api('/api/workflows',{method:'POST',body:form}));
+ const data=await start(registered.run.id);assert.equal(data.run.approvalDecision,'APROVADO');
+ assert.equal(data.run.payload[94],'previa');assert.equal(data.run.payload[96],'exploratoria');
+ const save=JSON.parse(await api('/api/workflows/'+data.run.id,{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({action:'save_research'})}));
+ assert.equal(save.receipt.state,'PREVIA_SEM_GRAVACAO');
+ const detail=JSON.parse(await api('/api/workflows/'+data.run.id));
+ const p=JSON.parse(detail.artifacts.find(a=>a.artifactType==='LIBRARY_PACKAGE_PREVIEW').content);assert.equal(p.kind,'PESQ');assert(!p.source);assert(p.audit);
+ console.log('Prévia PESQ conferida',p.noteHash,p.auditHash);const answer=data.artifacts.findLast(a=>a.artifactType==='ENTREGAVEL_OPENAI').content;
  await fs.writeFile('Pesquisa.md',answer);
  const refs=JSON.parse(data.run.payload[4].split('\n').at(-1)).filter(d=>d.trecho).map(d=>({id:d.id,markdown:d.nota,caracteres:d.trecho.length}));
  await fs.writeFile('Fontes.json',JSON.stringify(refs,null,2));console.log(JSON.stringify(refs),answer.slice(0,1500));
