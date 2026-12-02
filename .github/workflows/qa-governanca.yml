@@ -1,0 +1,42 @@
+name: Conferência da Biblioteca em prévia
+on:
+  push:
+    branches: [codex/qa-governanca-30nov]
+permissions:
+  contents: read
+jobs:
+  previa:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          python -m pip install pillow
+          python - <<'PY'
+          from PIL import Image,ImageDraw,ImageFont
+          i=Image.new('RGB',(1300,1200),'white')
+          d=ImageDraw.Draw(i)
+          f=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',30)
+          lines=['Devoluções no piloto Aurora','Relatório de teste | Dezembro de 2026','Publicador: Laboratório Aurora (organização fictícia), Brasil.','Simulação didática de logística reversa. Idioma: português.','O piloto simula 100 pedidos de vestuário no Brasil em novembro de 2026.','Houve 12 devoluções simuladas nos 100 pedidos.','A equipe confere o pedido, registra o motivo e separa o item.','A simulação usa somente dados fictícios e não representa o mercado.','O laboratório não possui vínculo com a ABREV.','Página 1 de 1']
+          for n,line in enumerate(lines): d.text((40,80+80*n),line,fill='black',font=f)
+          i.save('fonte.jpg',quality=95)
+          Image.open('fonte.jpg').save('fonte.pdf',resolution=130)
+          PY
+      - run: node governanca-preview.mjs
+        env:
+          COCKPIT_BASE: https://abrev-cockpit.administradorabrev.workers.dev
+          COCKPIT_USER: ${{ secrets.COCKPIT_USER }}
+          COCKPIT_PASSWORD: ${{ secrets.COCKPIT_PASSWORD }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: conferencia-governanca
+          path: |
+            fonte.pdf
+            Nota.md
+            Auditoria.md
+            Pacote.json
+            Pesquisa.md
+            Fontes.json
