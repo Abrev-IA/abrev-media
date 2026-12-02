@@ -38,6 +38,7 @@ async function pesquisa(){
  console.log('Prévia PESQ conferida',p.noteHash,p.auditHash);const answer=data.artifacts.findLast(a=>a.artifactType==='ENTREGAVEL_OPENAI').content;
  await fs.writeFile('Pesquisa.md',answer);
  const refs=JSON.parse(data.run.payload[4].split('\n').at(-1)).filter(d=>d.trecho).map(d=>({id:d.id,markdown:d.nota,caracteres:d.trecho.length}));
+ const opened=new Set(refs.map(x=>x.id));for(const id of answer.match(/\b(?:BIB|PESQ)_\d+\b/g)||[])assert(opened.has(id),'ID sem leitura: '+id);
  await fs.writeFile('Fontes.json',JSON.stringify(refs,null,2));console.log(JSON.stringify(refs),answer.slice(0,1500));
 }
 async function capabilities(){const result=JSON.parse(await api('/api/integrations/drive/library'));console.log('Gravador oficial',JSON.stringify(result));assert.equal(result.protocolVersion,2);assert(result.ready);}
