@@ -1,0 +1,25 @@
+name: Conferir prévias de dezembro
+on:
+  push:
+    branches: [codex/conferir-previas-dezembro]
+permissions:
+  contents: read
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --ignore-scripts puppeteer-core@24
+      - run: node conferir-previas.mjs
+        env:
+          COCKPIT_BASE: https://abrev-cockpit.administradorabrev.workers.dev
+          COCKPIT_USER: ${{ secrets.COCKPIT_USER }}
+          COCKPIT_PASSWORD: ${{ secrets.COCKPIT_PASSWORD }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: previas-de-dezembro
+          path: calendario-*.png
