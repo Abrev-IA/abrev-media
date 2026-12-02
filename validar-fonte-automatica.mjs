@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {login} from './art_runner.mjs';
+const base=process.env.COCKPIT_BASE,cookie=await login();
+const form=new FormData();
+for(const [k,v] of Object.entries({topic:'Volume de devoluções na Black Friday',objective:'Explicar o volume de devoluções na Black Friday com os dados disponíveis na Biblioteca Técnica.',kind:'technical',format:'Post estático',channel:'Instagram',dimensions:'1024x1024',summary:''}))form.set(k,v);
+const r=await fetch(base+'/api/redes/postagens',{method:'POST',headers:{cookie,origin:base},body:form});
+const data=await r.json();
+console.log(r.status,data.protocolo||data.error,data.questions?.map(x=>x.question));assert.equal(r.status,202);
+const detail=await (await fetch(base+'/api/workflows/'+data.protocolo,{headers:{cookie}})).json();
+const evidence=JSON.parse(detail.run.payload[3].split('Registros recuperados da Biblioteca do Cockpit:')[1].trim());
+assert(evidence.some(d=>d.trecho&&d.nota));
+console.log('Fontes recuperadas:',evidence.map(d=>d.id).join(', '),'Estado:',detail.run.status);
+assert.equal(detail.run.status,'RECEBIDO');
