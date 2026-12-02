@@ -31,4 +31,5 @@ async function pesquisa(){
  const refs=JSON.parse(data.run.payload[4].split('\n').at(-1)).filter(d=>d.trecho).map(d=>({id:d.id,markdown:d.nota,caracteres:d.trecho.length}));
  await fs.writeFile('Fontes.json',JSON.stringify(refs,null,2));console.log(JSON.stringify(refs),answer.slice(0,1500));
 }
-const results=await Promise.allSettled([pdf(),pesquisa()]);for(const r of results)if(r.status==='rejected'){console.error(r.reason);process.exitCode=1;}
+async function capabilities(){const result=JSON.parse(await api('/api/integrations/drive/library'));console.log('Gravador oficial',JSON.stringify(result));assert.equal(result.protocolVersion,2);assert(result.ready);}
+const results=await Promise.allSettled([pdf(),pesquisa(),capabilities()]);for(const r of results)if(r.status==='rejected'){console.error(r.reason);process.exitCode=1;}
