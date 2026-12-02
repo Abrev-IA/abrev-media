@@ -17,6 +17,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: node qa-triagem-pdf.mjs
+        env:
+          COCKPIT_USER: ${{ secrets.COCKPIT_USER }}
+          COCKPIT_PASSWORD: ${{ secrets.COCKPIT_PASSWORD }}
       - run: node qa-carrossel.mjs ${{ matrix.dia }}
         env:
           COCKPIT_USER: ${{ secrets.COCKPIT_USER }}
