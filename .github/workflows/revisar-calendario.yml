@@ -1,0 +1,20 @@
+name: Conferir revisão de artes no calendário
+on:
+  push:
+    branches: [codex/validar-revisao-calendario]
+permissions:
+  contents: read
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --ignore-scripts puppeteer-core@24
+      - run: node revisar-calendario.mjs
+        env:
+          COCKPIT_BASE: https://abrev-cockpit.administradorabrev.workers.dev
+          COCKPIT_USER: ${{ secrets.COCKPIT_USER }}
+          COCKPIT_PASSWORD: ${{ secrets.COCKPIT_PASSWORD }}
