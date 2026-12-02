@@ -15,6 +15,8 @@ jobs:
       - run: npm install --no-save --ignore-scripts puppeteer-core@24
       - run: node conferir-previas.mjs
         env:
+          TRELLO_KEY: ${{ secrets.TRELLO_KEY }}
+          TRELLO_TOKEN: ${{ secrets.TRELLO_TOKEN }}
           COCKPIT_BASE: https://abrev-cockpit.administradorabrev.workers.dev
           COCKPIT_USER: ${{ secrets.COCKPIT_USER }}
           COCKPIT_PASSWORD: ${{ secrets.COCKPIT_PASSWORD }}
