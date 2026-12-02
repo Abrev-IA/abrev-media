@@ -236,8 +236,10 @@ export async function acharFootage(visual, { excluir = [] } = {}) {
 // ter sempre o mesmo contraste independente do footage.
 async function montarOverlay(spec, saida) {
   const { default: puppeteer } = await import("puppeteer");
-  const icone = "data:image/png;base64," +
-    (await readFile(join(DIR, "template_social/icon_transp.png"))).toString("base64");
+  // Logo horizontal oficial em branco, SEM placa atrás (regra da ABREV: o logo nunca vai
+  // dentro de quadro ou caixa). Antes era o ícone numa caixa escura, no topo e no rodapé.
+  const logo = "data:image/png;base64," +
+    (await readFile(join(DIR, "template_social/logo_negativo.png"))).toString("base64");
   const esc = (s) => String(s ?? "")
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const destaque = spec.highlight ? ` <span class="hl">${esc(spec.highlight)}</span>` : "";
@@ -263,8 +265,7 @@ async function montarOverlay(spec, saida) {
     background:linear-gradient(90deg,var(--green),var(--teal) 38%,var(--sky) 66%,var(--yellow))}
   .pad{position:absolute;inset:0;padding:120px 84px 150px;display:flex;flex-direction:column}
   .head{display:flex;align-items:center;gap:20px}
-  .head img{width:104px;height:104px;object-fit:contain;background:rgba(15,34,52,.82);
-    border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:11px}
+  .head img{height:150px;width:auto;max-width:760px;object-fit:contain;display:block}
   .head .tag{font-weight:700;letter-spacing:.14em;font-size:28px;color:var(--creme);text-transform:uppercase;line-height:1.2;white-space:nowrap}
   .pill{align-self:flex-start;margin-top:64px;background:var(--yellow);color:var(--ink);
     font-family:"Montserrat";font-weight:800;font-size:27px;letter-spacing:.03em;text-transform:uppercase;
@@ -280,21 +281,18 @@ async function montarOverlay(spec, saida) {
   .foot{margin-top:40px;padding-top:30px;border-top:1px solid rgba(255,255,255,.22);
     display:flex;align-items:flex-end;justify-content:space-between}
   .foot .src{font-size:26px;line-height:1.35;color:rgba(255,255,255,.9);max-width:24ch}
-  .foot img{width:92px;height:92px;object-fit:contain;background:rgba(15,34,52,.82);
-    border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:9px}
 </style></head>
 <body><div id="reel">
   <div class="scrim"></div>
   <div id="topbar"></div>
   <div class="pad">
-    <div class="head"><img src="${icone}" alt="ABREV"><div class="tag">Logística Reversa do Varejo</div></div>
+    <div class="head"><img src="${logo}" alt="ABREV"></div>
     ${spec.eyebrow ? `<span class="pill">${esc(spec.eyebrow)}</span>` : ""}
     <h1>${esc(spec.title)}${destaque}</h1>
     <div class="base">
       ${spec.subtitle ? `<p class="sub">${esc(spec.subtitle)}</p>` : ""}
       <div class="foot">
         <div class="src">${esc(spec.source || "ABREV · Associação Brasileira de Reversa do Varejo")}</div>
-        <img src="${icone}" alt="">
       </div>
     </div>
   </div>
