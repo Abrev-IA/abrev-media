@@ -87,7 +87,12 @@ function buildBriefing(card, fmt) {
     dataPublicacao: card.dataPublicacao || card.name.match(/^(\d{2}\/\d{2}\/\d{4})(?=\s*·)/)?.[1] || (card.due && card.name.startsWith(card.due.slice(8,10)+"/"+card.due.slice(5,7)) ? card.due.slice(0,10).split("-").reverse().join("/") : undefined),
     canais: ["Instagram", "LinkedIn"],
     formatos: fmt.formatos,
-    fonte: card.officialSource || "Siga a fonte técnica indicada no briefing e consulte a Biblioteca ABREV para afirmações técnicas.",
+    // Regra de uso do Manual da Biblioteca (30/11/2026, seção 3): todo dado publicado sai
+    // com quem divulgou, país e ano, e com o vínculo com a ABREV declarado quando houver.
+    fonte: (card.officialSource || "Siga a fonte técnica indicada no briefing e consulte a Biblioteca ABREV para afirmações técnicas.") +
+      " REGRA DE USO: todo número, percentual ou dado citado na arte ou na legenda vem com quem divulgou, o país e o ano" +
+      " (ex.: \"Segundo a Loop (EUA, 2024)\") e com o contexto (amostra, período, natureza do dado). Se a fonte tiver" +
+      " vínculo com a ABREV, declarar o vínculo. Dado sem essa atribuição fica de fora.",
     dimensoes: fmt.dimensoes || "1024x1024",
     paginas: fmt.paginas,
   };
