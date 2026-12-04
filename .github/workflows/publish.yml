@@ -50,3 +50,16 @@ jobs:
           LINKEDIN_WEBHOOK_URL: ${{ secrets.LINKEDIN_WEBHOOK_URL }}
           # Intermediário da API do LinkedIn no Make (carrossel). Tem prioridade sobre o de cima.
           LINKEDIN_API_URL: ${{ secrets.LINKEDIN_API_URL }}
+
+  # Repassa a batida do relógio ao calendário de newsletters do abrev-site, que não tem
+  # relógio próprio. Job separado: falha aqui não afeta a publicação do Instagram.
+  newsletter:
+    if: github.event_name == 'repository_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Avisar o calendário de newsletters (abrev-site)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT_SEGREDOS }}
+        run: gh api --method POST repos/Abrev-IA/abrev-site/dispatches -f event_type=newsletter-tick
