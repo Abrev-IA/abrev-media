@@ -13,6 +13,8 @@ on:
     branches: [main]
     paths:
       - cronograma.mjs
+      - calendario_regras.mjs
+      - cronograma-comemorativas.test.mjs
       - .github/workflows/cronograma.yml
   schedule:
     - cron: "0 12 12 * *"   # todo dia 12, 12:00 UTC (~9h BRT)
@@ -41,8 +43,10 @@ jobs:
           node-version: "22"
       - name: Instalar dependências
         run: npm install --no-audit --no-fund
+      - name: Testar a programação dos feriados comemorativos
+        run: node --test cronograma-comemorativas.test.mjs
       - name: Montar a pauta do mês seguinte
-        run: node cronograma.mjs ${{ (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.previa)) && '--dry-run' || '' }}
+        run: node cronograma.mjs ${{ github.event_name == 'push' && '--plano' || (github.event_name == 'workflow_dispatch' && inputs.previa) && '--dry-run' || '' }}
         env:
           TRELLO_KEY: ${{ secrets.TRELLO_KEY }}
           TRELLO_TOKEN: ${{ secrets.TRELLO_TOKEN }}

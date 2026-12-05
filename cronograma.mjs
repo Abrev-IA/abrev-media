@@ -28,6 +28,7 @@
 //      node cronograma.mjs --modelo                    # só gera o JSON do mês p/ preencher
 //      node --env-file=.env cronograma.mjs --mes=12 --ano=2026
 
+import { publicacaoComemorativa } from "./calendario_regras.mjs";
 import { login } from "./art_runner.mjs";
 import { writeFile, mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -100,7 +101,7 @@ function datasComerciais(ano, mes) {
     põe(blackFriday, "Black Friday");
     põe(blackFriday + 3, "Cyber Monday");
   }
-  if (mes === 12) { põe(25, "Natal"); põe(26, "início das trocas de Natal"); }
+  if (mes === 12) põe(26, "início das trocas de Natal");
   return marcas;
 }
 
@@ -124,6 +125,12 @@ export function montarSlots(ano, mes) {
   let sextas = 0;
   for (let dia = 1; dia <= ultimo; dia++) {
     const d = new Date(Date.UTC(ano, mes - 1, dia));
+    const comemorativa = publicacaoComemorativa(ano, mes, dia);
+    if (comemorativa) {
+      ocupados.add(dia);
+      slots.push({ dia, formato: comemorativa.formato, gancho: null, comemorativa });
+      continue;
+    }
     const semana = d.getUTCDay();
     let formato = CADENCIA[semana] || null;
     if (semana === 5) {
@@ -141,8 +148,8 @@ export function montarSlots(ano, mes) {
   //    Cyber Monday, que cai na segunda — e é exatamente o que a equipe fez à mão em
   //    30/11/2026. Sem esta passada o gerador perderia a peça mais importante do mês.
   //  - o dia é feriado, fim de semana ou vizinho de uma peça: o gancho GRUDA na peça mais
-  //    próxima em vez de criar uma terceira peça em três dias seguidos. É assim que o
-  //    Natal (25/12, feriado) chega ao carrossel de 22/12.
+  //    próxima em vez de criar uma terceira peça em três dias seguidos. As saudações
+  //    comemorativas têm slots próprios e ficam fora dessa combinação.
   for (const [dia, nome] of [...comerciais].sort((a, b) => a[0] - b[0])) {
     if (dia > ultimo) continue;
     const d = new Date(Date.UTC(ano, mes - 1, dia));
@@ -153,8 +160,8 @@ export function montarSlots(ano, mes) {
       slots.push({ dia, formato: "Carrossel", gancho: nome });
       continue;
     }
-    const antes = slots.filter((s) => s.dia <= dia).sort((a, b) => b.dia - a.dia)[0];
-    const depois = slots.filter((s) => s.dia >= dia).sort((a, b) => a.dia - b.dia)[0];
+    const antes = slots.filter((s) => !s.comemorativa && s.dia <= dia).sort((a, b) => b.dia - a.dia)[0];
+    const depois = slots.filter((s) => !s.comemorativa && s.dia >= dia).sort((a, b) => a.dia - b.dia)[0];
     const alvo = antes && !antes.gancho ? antes : depois && !depois.gancho ? depois : null;
     if (alvo) alvo.gancho = nome;
   }
@@ -168,6 +175,7 @@ export function montarSlots(ano, mes) {
 // ---------------------------------------------------------------------------
 
 async function editorialOficial(slots, ano, mes) {
+  if (!slots.length) return [];
   const cookie = await login();
   const base = process.env.COCKPIT_BASE || "https://abrev-cockpit.administradorabrev.workers.dev";
   const pecas = [];
@@ -223,8 +231,8 @@ async function criarCartao(nome, desc) {
 // EXECUÇÃO
 // ---------------------------------------------------------------------------
 
-async function run({ dryRun, refazer, modelo, mes, ano }) {
-  const { slots, perdidos } = montarSlots(ano, mes);
+async function run({ dryRun, refazer, modelo, plano, mes, ano }) {
+  let { slots, perdidos } = montarSlots(ano, mes);
   console.log(`${MESES[mes - 1]}/${ano}: ${slots.length} slot(s) no calendário.`);
   for (const s of slots) {
     console.log(`  ${dd(s.dia)}/${dd(mes)} · ${s.formato}${s.gancho ? ` · ${s.gancho}` : ""}`);
@@ -234,6 +242,8 @@ async function run({ dryRun, refazer, modelo, mes, ano }) {
   }
   if (!slots.length) throw new Error("o mês não rendeu nenhum slot — confira o calendário de feriados.");
 
+  if (plano) return;
+
   if (modelo) {
     const dir = join(AQUI, "cronograma");
     await mkdir(dir, { recursive: true });
@@ -242,7 +252,7 @@ async function run({ dryRun, refazer, modelo, mes, ano }) {
       mes, ano,
       pecas: slots.map((s) => ({
         dia: s.dia, formato: s.formato, gancho: s.gancho,
-        tema: "", legenda: "", visual: "", stories: "",
+        tema: s.comemorativa?.tema || "", legenda: s.comemorativa?.legenda || "", visual: s.comemorativa?.visual || "", stories: "",
       })),
     };
     await writeFile(arquivo, JSON.stringify(esqueleto, null, 2) + "\n");
@@ -250,18 +260,26 @@ async function run({ dryRun, refazer, modelo, mes, ano }) {
     return;
   }
 
-  // Idempotência: se o mês já tem cartão na lista, não duplica. Rodar de novo é seguro.
+  // Preserve a pauta existente do mês e complete só os cumprimentos ausentes.
   if (!dryRun) {
     const existentes = await trello(`/lists/${LIST_RASCUNHO}/cards`, { fields: "name" });
     const doMes = existentes.filter((c) => new RegExp(`^\\d{2}\\/${dd(mes)}\\s*·`).test(c.name));
-    if (doMes.length && !refazer) {
-      console.log(`\n${doMes.length} cartão(ões) de ${MESES[mes - 1]} já estão em Rascunho — nada a fazer.`);
-      console.log("Use --refazer para criar de novo (os antigos NÃO são apagados).");
-      return;
+    if (doMes.length && !refazer) slots = slots.filter(slot => slot.comemorativa);
+    if (slots.some(slot => slot.comemorativa)) {
+      const list = await trello("/lists/" + LIST_RASCUNHO, { fields: "idBoard" });
+      if (!list.idBoard) throw Error("Não foi possível conferir os cards comemorativos existentes.");
+      const cards = await trello("/boards/" + list.idBoard + "/cards", { fields: "name,desc,due", filter: "all", limit: "1000" });
+      if (!Array.isArray(cards) || cards.length >= 1000) throw Error("Histórico insuficiente para evitar cards comemorativos duplicados.");
+      slots = slots.filter(slot => !slot.comemorativa || !cards.some(card =>
+        (card.desc || "").split(/\r?\n/).includes("[COMEMORATIVA] " + slot.comemorativa.data) ||
+        (card.name === dd(slot.dia) + "/" + dd(mes) + " · Comemorativo · " + slot.comemorativa.tema &&
+          String(card.due || "").slice(0, 10) === slot.comemorativa.data)));
     }
+    if (!slots.length) { console.log("Nenhuma pauta nova para criar."); return; }
   }
 
-  const pecas = await editorialOficial(slots, ano, mes);
+  const pecas = await editorialOficial(slots.filter(slot => !slot.comemorativa), ano, mes);
+  for (const slot of slots) if (slot.comemorativa) pecas.push(slot.comemorativa);
 
   const porDia = new Map(pecas.map((p) => [Number(p.dia), p]));
   const faltando = slots.filter((s) => !porDia.has(s.dia));
@@ -276,7 +294,7 @@ async function run({ dryRun, refazer, modelo, mes, ano }) {
   // que --modelo escreve e ninguém preencheu.
   const vazios = ["tema", "legenda", "visual", "stories"];
   const incompletos = slots
-    .map((s) => ({ s, falta: vazios.filter((c) => !String(porDia.get(s.dia)[c] || "").trim()) }))
+    .map((s) => ({ s, falta: vazios.filter((c) => !(s.comemorativa && c === "stories") && !String(porDia.get(s.dia)[c] || "").trim()) }))
     .filter((x) => x.falta.length);
   if (incompletos.length) {
     throw new Error(
@@ -292,6 +310,13 @@ async function run({ dryRun, refazer, modelo, mes, ano }) {
     const p = porDia.get(slot.dia);
     const tema = String(p.tema).replace(/·/g, "-").trim();
     const titulo = `${dd(slot.dia)}/${dd(mes)} · ${slot.formato} · ${tema}`;
+    if (slot.comemorativa) {
+      const desc = [p.legenda, "", "[VISUAL] " + p.visual, "[COMEMORATIVA] " + p.data,
+        "[RASCUNHO] Pauta gerada automaticamente. A arte deve passar pela auditoria do Cockpit."].join("\n");
+      if (!dryRun) { await criarCartao(titulo, desc); criados++; }
+      console.log((dryRun ? "DRY: " : "OK: ") + titulo);
+      continue;
+    }
     const tituloStories = `${dd(slot.dia)}/${dd(mes)} · Stories · apoio ${slot.formato === "Newsletter" ? "à" : "ao"} ${slot.formato} "${tema}"`;
     const descStories = montarDesc({ ...p, legenda: p.stories }, hoje);
 
@@ -310,7 +335,7 @@ async function run({ dryRun, refazer, modelo, mes, ano }) {
   }
 
   console.log(dryRun
-    ? `\n[DRY-RUN] ${slots.length * 2} cartão(ões) seriam criados. Nada foi escrito no Trello.`
+    ? `\n[DRY-RUN] ${slots.reduce((total, slot) => total + (slot.comemorativa ? 1 : 2), 0)} cartão(ões) seriam criados. Nada foi escrito no Trello.`
     : `\n${criados} cartão(ões) criados em Rascunho.`);
 
 }
@@ -328,6 +353,7 @@ run({
   dryRun: args.includes("--dry-run"),
   refazer: args.includes("--refazer"),
   modelo: args.includes("--modelo"),
+  plano: args.includes("--plano"),
   mes: arg("mes") || Number(process.env.CRONOGRAMA_MES) || proximo.getMonth() + 1,
   ano: arg("ano") || Number(process.env.CRONOGRAMA_ANO) || proximo.getFullYear(),
 }).catch((e) => { console.error("FATAL:", e.message); process.exit(1); });

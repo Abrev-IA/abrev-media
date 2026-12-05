@@ -10,6 +10,7 @@ import { mkdtemp, rm, readFile, writeFile, copyFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { login, produceArts } from "./art_runner.mjs";
+import { comemorativaDoCartao } from "./calendario_regras.mjs";
 
 // O banco local são 146 MB de PNG na máquina do Alan; o repositório que o cron usa não
 // tem nem o módulo nem as imagens. Import estático derrubava a rotina inteira lá com
@@ -89,10 +90,11 @@ function buildBriefing(card, fmt) {
     formatos: fmt.formatos,
     // Regra de uso do Manual da Biblioteca (30/11/2026, seção 3): todo dado publicado sai
     // com quem divulgou, país e ano, e com o vínculo com a ABREV declarado quando houver.
-    fonte: (card.officialSource || "Siga a fonte técnica indicada no briefing e consulte a Biblioteca ABREV para afirmações técnicas.") +
+    fonte: card.comemorativa ? "Cumprimento institucional. Use o título e a mensagem fornecidos. Sem números, estatísticas, claims, CTA ou fonte técnica. Use o fundo e logo oficiais, sem fotos geradas." : (card.officialSource || "Siga a fonte técnica indicada no briefing e consulte a Biblioteca ABREV para afirmações técnicas.") +
       " REGRA DE USO: todo número, percentual ou dado citado na arte ou na legenda vem com quem divulgou, o país e o ano" +
       " (ex.: \"Segundo a Loop (EUA, 2024)\") e com o contexto (amostra, período, natureza do dado). Se a fonte tiver" +
       " vínculo com a ABREV, declarar o vínculo. Dado sem essa atribuição fica de fora.",
+    comemorativa: Boolean(card.comemorativa),
     dimensoes: fmt.dimensoes || "1024x1024",
     paginas: fmt.paginas,
   };
@@ -275,7 +277,16 @@ async function run(listId = LIST_RASCUNHO, { dryRun = false, refazer = false, re
     if (artesAntigas.length && !refazer && !faltaSoOVideo) {
       console.log("JÁ TEM ARTE:", card.name); summary.push(`TEM   ${card.name}`); continue;
     }
-    if (/Pauta gerada automaticamente|^\[ACERVO\]/im.test(card.desc || "")) {
+    if (card.name.split("·")[1]?.trim().toLowerCase() === "comemorativo") {
+      const pauta = comemorativaDoCartao(card);
+      if (!pauta || local) {
+        summary.push("BLOQUEADO " + card.name + " — exige texto institucional íntegro e auditoria do Cockpit.");
+        process.exitCode = 1;
+        continue;
+      }
+      card.comemorativa = true;
+      card.dataPublicacao = pauta.data.split("-").reverse().join("/");
+    } else if (/Pauta gerada automaticamente|^\[ACERVO\]/im.test(card.desc || "")) {
       try {
         const proof = card.desc.match(/^\[ACERVO\] (BIB_\d+) \| A99 ([a-f0-9]{64})$/m);
         if (!proof) throw Error("Pauta anterior sem comprovação do acervo.");
@@ -341,7 +352,7 @@ async function run(listId = LIST_RASCUNHO, { dryRun = false, refazer = false, re
       const briefing = buildBriefing(card, fmt);
       const visual = palavrasVisuais(card);
       const consulta = visual || `${card.name} ${briefing.objetivo}`;
-      const bco = await banco();
+      const bco = card.comemorativa ? null : await banco();
       // excluir o que já saiu nesta rodada: sem isso a foto de maior pontuação ganha
       // sempre, porque o score domina o desempate por uso, e o mês inteiro sai com a
       // mesma imagem — medido: 36 cards receberiam 3 fotos distintas.
@@ -365,7 +376,7 @@ async function run(listId = LIST_RASCUNHO, { dryRun = false, refazer = false, re
       // Sem foto a esteira ainda roda — a regra é realismo, não proibição de gerar —,
       // mas gerar custa crédito e reaproveitar não. Avisa para o caso ficar visível no
       // resumo, já que hoje todo card recebe foto e cair aqui indica banco desatualizado.
-      if (!achado) console.log("  ATENÇÃO: sem foto no banco — a esteira vai gerar, com custo.");
+      if (!achado && !card.comemorativa) console.log("  ATENÇÃO: sem foto no banco — a esteira vai gerar, com custo.");
       let runId, files;
       if (local) {
         // Compõe aqui com o texto do card e a foto do banco. Sem esteira, sem crédito,

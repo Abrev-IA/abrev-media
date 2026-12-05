@@ -7,10 +7,42 @@
 // a documentação. Mudou a regra? Muda aqui, e as duas pontas acompanham.
 
 // Horário de Brasília. Prática medida nos `due` de novembro/2026.
-export const HORARIO_PECA = { "reel+card": "19:00", reel: "19:00", carrossel: "19:00", newsletter: "08:00" };
+export const HORARIO_PECA = { "reel+card": "19:00", reel: "19:00", carrossel: "19:00", newsletter: "08:00", comemorativo: "10:00" };
 
 // Story de apoio. 12h30 é o story que ANTECIPA o carrossel das 19h — por isso difere.
 export const HORARIO_STORY = { "reel+card": "19:00", reel: "19:00", carrossel: "12:30", newsletter: "08:00" };
+
+export const COMEMORACOES = {
+  "01-01": {
+    tema: "Feliz Ano Novo!",
+    legenda: "A ABREV deseja um feliz ano novo a quem faz o varejo e a logística reversa acontecerem. Que seja um ano de boas parcerias, aprendizado e novas conquistas.",
+    visual: "Composição tipográfica com a paleta e o logo oficial da ABREV. Texto da arte: Feliz Ano Novo!",
+  },
+  "12-25": {
+    tema: "Feliz Natal!",
+    legenda: "A ABREV deseja um Feliz Natal a associados, parceiros e profissionais do varejo e da logística reversa. Que seja um tempo de descanso e bons encontros.",
+    visual: "Composição tipográfica com a paleta e o logo oficial da ABREV. Texto da arte: Feliz Natal!",
+  },
+};
+
+export function publicacaoComemorativa(ano, mes, dia) {
+  const dd = n => String(n).padStart(2, "0");
+  const data = dd(mes) + "-" + dd(dia);
+  const mensagem = COMEMORACOES[data];
+  return mensagem ? { ...mensagem, dia, formato: "Comemorativo", data: ano + "-" + data } : null;
+}
+
+export function comemorativaDoCartao(card) {
+  const marcador = /^\[COMEMORATIVA\] (20\d\d)-(\d\d)-(\d\d)$/m.exec(card.desc || "");
+  if (!marcador) return null;
+  const [ano, mes, dia] = marcador.slice(1).map(Number);
+  const pauta = publicacaoComemorativa(ano, mes, dia);
+  const nome = marcador[3] + "/" + marcador[2] + " · Comemorativo · " + pauta?.tema;
+  const legenda = card.desc.split(/\r?\n\s*\[/)[0].trim();
+  const visual = /^\[VISUAL\] (.+)$/m.exec(card.desc)?.[1]?.trim();
+  if (!pauta || card.name !== nome || legenda !== pauta.legenda || visual !== pauta.visual) return null;
+  return pauta;
+}
 
 export const BRT_PARA_UTC = 3; // Brasília não tem horário de verão desde 2019
 
@@ -33,9 +65,11 @@ export const ETIQUETA_APROVADO = "Aprovado";
 // Texto legível das regras, para quem abrir o calendário daqui a três meses saber como
 // ele foi montado. É conteúdo, não código: pode ser editado à vontade.
 export const REGRAS = {
-  atualizado_em: "2026-11-22",
+  atualizado_em: "2026-12-04",
   cadencia: "Posts de feed às terças e quintas; newsletter quinzenal. Cada post e cada newsletter tem um Stories de apoio no mesmo dia.",
+  feriados_comemorativos: "Natal (25/12) e Ano Novo (01/01) têm um card institucional próprio, mesmo em feriado ou fim de semana. A arte passa pelo A99 antes do agendamento.",
   horarios_brt: {
+    "Comemorativo": HORARIO_PECA.comemorativo,
     "Carrossel": HORARIO_PECA.carrossel,
     "Reel": HORARIO_PECA.reel,
     "Reel+Card": HORARIO_PECA["reel+card"],

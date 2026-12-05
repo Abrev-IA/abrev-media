@@ -61,12 +61,13 @@ const REALISMO_HINT = " Use apenas fotografias do acervo autorizado, quando disp
 
 function toPayload(b) {
   const payload = {
-    0: (b.objetivo || "") + COMPOSITION_HINT + REALISMO_HINT + (b.midia ? REFERENCE_HINT : ""),
+    0: b.comemorativa ? (b.objetivo || "") + " Peça tipográfica institucional, sem foto, sem CTA. Use somente o texto do cumprimento; preserve a identidade visual." : (b.objetivo || "") + COMPOSITION_HINT + REALISMO_HINT + (b.midia ? REFERENCE_HINT : ""),
     1: (b.canais || ["Instagram", "LinkedIn"]).join("\n"),
     2: (b.formatos || ["Carrossel"]).join("\n"),
-    3: (b.fonte || "") + COMPOSITION_HINT,
+    3: b.comemorativa ? (b.fonte || "") : (b.fonte || "") + COMPOSITION_HINT,
   };
   if (["1024x1024", "1024x1536", "1536x1024"].includes(b.dimensoes)) payload[5] = b.dimensoes;
+  if (b.comemorativa) payload[7] = "teal";
   if (b.dataPublicacao) payload[8] = b.dataPublicacao;
   if (b.paginas) payload[6] = String(b.paginas);
   return payload;

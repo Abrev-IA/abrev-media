@@ -25,7 +25,7 @@
 //      node --env-file=.env agendar.mjs --sem-portao --dry-run   # confere ignorando o prazo
 
 import { parseArgs } from "node:util";
-import { HORARIO_PECA, HORARIO_STORY, BRT_PARA_UTC, PRAZO_OBJECAO_DIA, ETIQUETA_OBJECAO, ETIQUETA_APROVADO } from "./calendario_regras.mjs";
+import { HORARIO_PECA, HORARIO_STORY, BRT_PARA_UTC, PRAZO_OBJECAO_DIA, ETIQUETA_OBJECAO, ETIQUETA_APROVADO, comemorativaDoCartao } from "./calendario_regras.mjs";
 
 const T = "https://api.trello.com/1";
 const LISTS = {
@@ -100,6 +100,7 @@ function tipoBase(texto) {
   if (/\breel\b/.test(t)) return "reel";
   if (/carrossel/.test(t)) return "carrossel";
   if (/newsletter/.test(t)) return "newsletter";
+  if (t === "comemorativo") return "comemorativo";
   return null;
 }
 
@@ -110,6 +111,10 @@ const apoiaQue = (story) => tipoBase(temaDoCard(story));
 // card fica muito para trás do atual — é a virada: cards de janeiro montados em dezembro.
 // Mês passado NÃO vira o ano seguinte; vira data vencida, e o card é reprovado por isso.
 function dueDaTabela(card, agora = new Date()) {
+  if (formatoDoCard(card).toLowerCase() === "comemorativo") {
+    const pauta = comemorativaDoCartao(card);
+    return pauta ? new Date(pauta.data + "T" + HORARIO_PECA.comemorativo + ":00-03:00").toISOString() : null;
+  }
   const dia = diaDoCard(card);
   if (!dia) return null;
   const [dd, mm] = dia.split("/").map(Number);
@@ -123,7 +128,7 @@ function dueDaTabela(card, agora = new Date()) {
 
 // Data manual no card vence a tabela: se alguém pôs um horário específico, ele manda.
 function horarioDe(card) {
-  if (card.due) return { due: card.due, origem: "card" };
+  if (card.due && formatoDoCard(card).toLowerCase() !== "comemorativo") return { due: card.due, origem: "card" };
   const due = dueDaTabela(card);
   return due ? { due, origem: "tabela" } : { due: null, origem: null };
 }
@@ -133,6 +138,7 @@ function reprova(card, parceiro, opcoes) {
   const motivo = segura(card, opcoes);
   if (motivo) return motivo;
   if (ehNewsletter(card)) return "newsletter não publica no Instagram";
+  if (formatoDoCard(card).toLowerCase() === "comemorativo" && !comemorativaDoCartao(card)) return "card comemorativo diverge da pauta institucional";
   if (!temArte(card)) return "sem arte anexada";
   const { due } = horarioDe(card);
   if (!due) return `formato sem horário na tabela ("${formatoDoCard(card)}")`;
