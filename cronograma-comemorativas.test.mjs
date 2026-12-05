@@ -23,3 +23,10 @@ test('a arte e o agendamento validam texto, formato e data da pauta instituciona
   assert.equal(comemorativaDoCartao({...card,name:card.name.replace('25/12','24/12')}),null);
   assert.equal(publicacaoComemorativa(2026,12,31),null);
 });
+
+test('o Ano Novo em uma sexta não desloca a newsletter da segunda e quarta sextas',()=>{
+  const janeiro=plano(1,2027);
+  assert.match(janeiro,/08\/01 · Newsletter/);
+  assert.match(janeiro,/22\/01 · Newsletter/);
+  assert.doesNotMatch(janeiro,/15\/01 · Newsletter|29\/01 · Newsletter/);
+});

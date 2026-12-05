@@ -125,17 +125,17 @@ export function montarSlots(ano, mes) {
   let sextas = 0;
   for (let dia = 1; dia <= ultimo; dia++) {
     const d = new Date(Date.UTC(ano, mes - 1, dia));
-    const comemorativa = publicacaoComemorativa(ano, mes, dia);
-    if (comemorativa) {
-      ocupados.add(dia);
-      slots.push({ dia, formato: comemorativa.formato, gancho: null, comemorativa });
-      continue;
-    }
     const semana = d.getUTCDay();
     let formato = CADENCIA[semana] || null;
     if (semana === 5) {
       sextas++;
       if (SEXTAS_NEWSLETTER.includes(sextas)) formato = "Newsletter";
+    }
+    const comemorativa = publicacaoComemorativa(ano, mes, dia);
+    if (comemorativa) {
+      ocupados.add(dia);
+      slots.push({ dia, formato: comemorativa.formato, gancho: null, comemorativa });
+      continue;
     }
     if (!formato) continue;
     if (fer.has(mmdd(d))) { perdidos.push({ dia, formato }); continue; }
