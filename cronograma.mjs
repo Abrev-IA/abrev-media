@@ -28,7 +28,7 @@
 //      node cronograma.mjs --modelo                    # só gera o JSON do mês p/ preencher
 //      node --env-file=.env cronograma.mjs --mes=12 --ano=2026
 
-import { publicacaoComemorativa } from "./calendario_regras.mjs";
+import { datasMoveis, FERIADOS_FIXOS, mmdd, publicacaoComemorativa } from "./calendario_regras.mjs";
 import { login } from "./art_runner.mjs";
 import { writeFile, mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -51,34 +51,12 @@ const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho",
 const CADENCIA = { 2: "Carrossel", 4: "Reel" }; // getDay(): 0=dom ... 2=ter, 4=qui
 const SEXTAS_NEWSLETTER = [2, 4];               // 2ª e 4ª sexta-feira do mês
 
-// Feriados nacionais. Publicar em feriado é queimar alcance, e 24/12 e 31/12 são
-// meio-expediente no varejo — entram como dia morto pelo mesmo motivo.
-const FERIADOS_FIXOS = ["01-01", "04-21", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25"];
+// As vésperas ficam fora da cadência regular, assim como feriados e pontos facultativos.
 const DIAS_MORTOS = ["12-24", "12-31"];
 
-// Páscoa (Meeus/Jones/Butcher) — base de Carnaval, Sexta-feira Santa e Corpus Christi.
-function pascoa(ano) {
-  const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100;
-  const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
-  const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
-  const i = Math.floor(c / 4), k = c % 4;
-  const l = (32 + 2 * e + 2 * i - h - k) % 7;
-  const m = Math.floor((a + 11 * h + 22 * l) / 451);
-  const mes = Math.floor((h + l - 7 * m + 114) / 31);
-  const dia = ((h + l - 7 * m + 114) % 31) + 1;
-  return new Date(Date.UTC(ano, mes - 1, dia));
-}
-
-const DIA = 86400000;
-function mmdd(d) {
-  return `${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
-}
-
 function feriados(ano) {
-  const p = pascoa(ano).getTime();
-  const moveis = [p - 48 * DIA, p - 47 * DIA, p - 2 * DIA, p + 60 * DIA] // carnaval seg/ter, sexta santa, corpus christi
-    .map((t) => mmdd(new Date(t)));
-  return new Set([...FERIADOS_FIXOS, ...moveis, ...DIAS_MORTOS]);
+  const { paixaoDeCristo, pontosFacultativos } = datasMoveis(ano);
+  return new Set([...FERIADOS_FIXOS, paixaoDeCristo, ...pontosFacultativos, ...DIAS_MORTOS]);
 }
 
 // Datas comerciais que mexem com reversa. Não mudam o FORMATO do slot — entram como

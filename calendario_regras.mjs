@@ -12,7 +12,15 @@ export const HORARIO_PECA = { "reel+card": "19:00", reel: "19:00", carrossel: "1
 // Story de apoio. 12h30 é o story que ANTECIPA o carrossel das 19h — por isso difere.
 export const HORARIO_STORY = { "reel+card": "19:00", reel: "19:00", carrossel: "12:30", newsletter: "08:00" };
 
-export const COMEMORACOES = {
+function mensagemInstitucional(tema, legenda) {
+  return {
+    tema,
+    legenda,
+    visual: "Composição tipográfica com a paleta e o logo oficial da ABREV. Texto da arte: " + tema,
+  };
+}
+
+const COMEMORACOES = {
   "01-01": {
     tema: "Feliz Ano Novo!",
     legenda: "A ABREV deseja um feliz ano novo a quem faz o varejo e a logística reversa acontecerem. Que seja um ano de boas parcerias, aprendizado e novas conquistas.",
@@ -23,12 +31,48 @@ export const COMEMORACOES = {
     legenda: "A ABREV deseja um Feliz Natal a associados, parceiros e profissionais do varejo e da logística reversa. Que seja um tempo de descanso e bons encontros.",
     visual: "Composição tipográfica com a paleta e o logo oficial da ABREV. Texto da arte: Feliz Natal!",
   },
+  "04-21": mensagemInstitucional("Tiradentes", "Neste 21 de abril, a ABREV relembra Tiradentes e convida à reflexão sobre cidadania e participação na vida pública."),
+  "05-01": mensagemInstitucional("Dia do Trabalho", "A ABREV homenageia quem trabalha no varejo e na logística reversa. Nosso reconhecimento a quem atende, coleta, transporta, faz a triagem e ajuda a dar destino aos produtos devolvidos."),
+  "09-07": mensagemInstitucional("Independência do Brasil", "Neste 7 de setembro, a ABREV celebra a Independência do Brasil e reconhece quem trabalha todos os dias para construir um país mais justo e colaborativo."),
+  "10-12": mensagemInstitucional("Nossa Senhora Aparecida", "Neste 12 de outubro, a ABREV deseja um feriado de paz a quem celebra Nossa Senhora Aparecida e a todas as famílias."),
+  "11-02": mensagemInstitucional("Dia de Finados", "Neste Dia de Finados, a ABREV se solidariza com quem sente saudade e deseja serenidade a todas as famílias."),
+  "11-15": mensagemInstitucional("Proclamação da República", "Neste 15 de novembro, a ABREV relembra a Proclamação da República e a importância da participação cidadã."),
+  "11-20": mensagemInstitucional("Dia da Consciência Negra", "A ABREV reconhece a contribuição da população negra para a história, a cultura e o trabalho no Brasil. A igualdade racial e o combate ao racismo exigem compromisso todos os dias."),
 };
+
+const PAIXAO_DE_CRISTO = mensagemInstitucional("Paixão de Cristo", "Nesta Sexta-feira Santa, a ABREV deseja um dia de paz e reflexão a quem celebra a data e a todas as famílias.");
+export const FERIADOS_FIXOS = Object.keys(COMEMORACOES).sort();
+const DIA = 86400000;
+
+// Páscoa gregoriana (Meeus/Jones/Butcher), calculada em UTC.
+function pascoa(ano) {
+  const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100;
+  const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mes = Math.floor((h + l - 7 * m + 114) / 31);
+  const dia = ((h + l - 7 * m + 114) % 31) + 1;
+  return Date.UTC(ano, mes - 1, dia);
+}
+
+export function mmdd(d) {
+  return `${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+}
+
+export function datasMoveis(ano) {
+  const domingo = pascoa(ano);
+  return {
+    paixaoDeCristo: mmdd(new Date(domingo - 2 * DIA)),
+    pontosFacultativos: [-48, -47, 60].map(dias => mmdd(new Date(domingo + dias * DIA))),
+  };
+}
 
 export function publicacaoComemorativa(ano, mes, dia) {
   const dd = n => String(n).padStart(2, "0");
   const data = dd(mes) + "-" + dd(dia);
-  const mensagem = COMEMORACOES[data];
+  const mensagem = COMEMORACOES[data] ?? (data === datasMoveis(ano).paixaoDeCristo ? PAIXAO_DE_CRISTO : null);
   return mensagem ? { ...mensagem, dia, formato: "Comemorativo", data: ano + "-" + data } : null;
 }
 
@@ -67,7 +111,7 @@ export const ETIQUETA_APROVADO = "Aprovado";
 export const REGRAS = {
   atualizado_em: "2026-12-04",
   cadencia: "Posts de feed às terças e quintas; newsletter quinzenal. Cada post e cada newsletter tem um Stories de apoio no mesmo dia.",
-  feriados_comemorativos: "Natal (25/12) e Ano Novo (01/01) têm um card institucional próprio, mesmo em feriado ou fim de semana. A arte passa pelo A99 antes do agendamento.",
+  feriados_comemorativos: "Cada feriado do calendário nacional tem um card institucional próprio, mesmo no fim de semana. A Paixão de Cristo é calculada a cada ano. A arte passa pelo A99 antes do agendamento.",
   horarios_brt: {
     "Comemorativo": HORARIO_PECA.comemorativo,
     "Carrossel": HORARIO_PECA.carrossel,

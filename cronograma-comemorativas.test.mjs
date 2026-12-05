@@ -13,7 +13,25 @@ test('Natal e Ano Novo entram como peças próprias, inclusive no fim de semana'
   assert.equal((dezembro.match(/25\/12 · Comemorativo/g)||[]).length,1);
   assert.equal((janeiro.match(/01\/01 · Comemorativo/g)||[]).length,1);
   assert.doesNotMatch(dezembro,/31\/12 · Comemorativo/);
-  assert.doesNotMatch(plano(4,2027),/Comemorativo/);
+});
+
+test('os dez feriados nacionais têm uma única pauta cada no plano de 2027',()=>{
+  const esperado=[
+    '01/01','26/03','21/04','01/05','07/09',
+    '12/10','02/11','15/11','20/11','25/12',
+  ];
+  const ano=Array.from({length:12},(_,i)=>plano(i+1,2027)).join('\n');
+  const datas=[...ano.matchAll(/(\d\d\/\d\d) · Comemorativo/g)].map(match=>match[1]);
+  assert.deepEqual(datas,esperado);
+});
+
+test('Paixão de Cristo muda conforme o ano e os pontos facultativos não geram cards',()=>{
+  assert.equal(publicacaoComemorativa(2026,4,3)?.tema,'Paixão de Cristo');
+  assert.equal(publicacaoComemorativa(2027,3,26)?.tema,'Paixão de Cristo');
+  assert.equal(publicacaoComemorativa(2028,4,14)?.tema,'Paixão de Cristo');
+  assert.equal(publicacaoComemorativa(2027,4,3),null);
+  assert.equal(publicacaoComemorativa(2027,2,9),null); // Carnaval
+  assert.equal(publicacaoComemorativa(2027,5,27),null); // Corpus Christi
 });
 test('a arte e o agendamento validam texto, formato e data da pauta institucional',()=>{
   const pauta=publicacaoComemorativa(2026,12,25);
