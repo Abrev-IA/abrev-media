@@ -21,7 +21,8 @@
 //   node --env-file=.env publisher.mjs            # publica de verdade
 //   node --env-file=.env publisher.mjs --dry-run  # só mostra o que faria
 
-import { writeFile, mkdtemp, rm } from "node:fs/promises";
+import { writeFile, mkdtemp, rm, readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { uploadMedia, deleteMedia } from "./media_host.mjs";
@@ -157,19 +158,34 @@ function isStoryCard(card) {
   return /·\s*stories\s*·/i.test(card.name || "");
 }
 
+function cockpitSchedule(card) {
+  const desc = card.desc || "";
+  if (!/^\[AGENDAMENTOCOCKPIT\]\s*$/m.test(desc)) return null;
+  const proof = /^\[AGENDAMENTOCOCKPIT\]\r?\nProtocolo: [a-f0-9-]{36}\r?\nPrêvia: [a-f0-9]{64}\r?\nRede: Instagram\r?\nArte SHA-256: ([a-f0-9]{64}(?:,[a-f0-9]{64}){0,9})\s*$/m.exec(desc);
+  if (!proof) throw new Error("Comprovante do agendamento do Cockpit incompleto.");
+  return proof[1].split(",");
+}
+
 async function publishCard(card) {
+  const hashes = cockpitSchedule(card);
   const media = (card.attachments || [])
     .filter((a) => a.isUpload && (isVideo(a) || isImage(a)))
-    .sort((a, b) => (a.pos || 0) - (b.pos || 0));
+    .sort((a, b) => hashes ? String(a.name).localeCompare(String(b.name)) : (a.pos || 0) - (b.pos || 0));
   if (!media.length) throw new Error("card sem anexo de mídia");
+  if (hashes && (hashes.length !== media.length || media.some((attachment,index) =>
+    attachment.name !== String(index + 1).padStart(2, "0") + "-abrev.jpg" || !isImage(attachment)
+  ))) throw new Error("Os anexos do agendamento do Cockpit divergem da prévia.");
   const story = isStoryCard(card);
   const caption = story ? "" : legenda(card.desc);
 
   const dir = await mkdtemp(join(tmpdir(), "abrev-pub-"));
   const hosted = [];
   try {
-    for (const m of media) {
+    for (const [index, m] of media.entries()) {
       const file = await downloadAttachment(m, dir);
+      if (hashes && createHash("sha256").update(await readFile(file)).digest("hex") !== hashes[index]) {
+        throw new Error("A arte agendada diverge dos bytes da prévia aprovada.");
+      }
       const up = await uploadMedia(file, m.name);
       hosted.push({ up, video: isVideo(m) });
     }
@@ -193,13 +209,13 @@ async function publishCard(card) {
         : [await publishCarousel({ items: hosted.map((h) => h.up.cdnUrl), caption })];
     // LinkedIn depois do Instagram: falha aqui não desfaz o post do Instagram; vira aviso.
     const imgs = hosted.filter((h) => !h.video);
-    if (imgs.length) {
+    if (imgs.length && !hashes) {
       try {
         ids.linkedin = process.env.LINKEDIN_API_URL
           ? await postLinkedInCarrossel(caption, imgs.map((h) => h.up.cdnUrl))
           : await postLinkedIn(card, caption, imgs[0].up.cdnUrl);
       } catch (e) { ids.linkedin = `LinkedIn: FALHOU (${e.message})`; }
-    } else ids.linkedin = "LinkedIn: pulado (só vídeo)";
+    } else ids.linkedin = hashes ? "LinkedIn: fora do agendamento" : "LinkedIn: pulado (só vídeo)";
     return ids;
   } finally {
     for (const h of hosted) await deleteMedia(h.up.path, h.up.sha).catch(() => {});
