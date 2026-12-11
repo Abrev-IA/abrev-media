@@ -28,7 +28,7 @@
 //      node cronograma.mjs --modelo                    # só gera o JSON do mês p/ preencher
 //      node --env-file=.env cronograma.mjs --mes=12 --ano=2026
 
-import { datasMoveis, FERIADOS_FIXOS, mmdd, publicacaoComemorativa, especiaisDoMes, ESPECIAIS } from "./calendario_regras.mjs";
+import { datasMoveis, FERIADOS_FIXOS, mmdd, publicacaoComemorativa, especiaisDoMes, ESPECIAIS, saudacaoInstitucional } from "./calendario_regras.mjs";
 import { login } from "./art_runner.mjs";
 import { writeFile, mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -236,7 +236,7 @@ function montarDesc(peça, hoje, especial) {
     peça.legenda.trim(),
     "",
     `[VISUAL] ${peça.visual.trim()}`,
-    `[ACERVO] ${peça.bib || "dispensado (saudação institucional)"} | A99 ${peça.prova}`,
+    peça.bib ? `[ACERVO] ${peça.bib} | A99 ${peça.prova}` : "[ACERVO] dispensado (saudação institucional) | A99 audita a arte",
     ...(especial ? [
       `[ESPECIAL] ${especial.data} | ${especial.campanha} | ${especial.acao} | planilha ${especial.fonte}`,
       `[HORARIO] ${especial.hora}`,
@@ -253,8 +253,21 @@ async function criarCartao(nome, desc) {
 // EXECUÇÃO
 // ---------------------------------------------------------------------------
 
-async function run({ dryRun, refazer, modelo, plano, mes, ano }) {
+async function run({ dryRun, refazer, modelo, plano, dias, mes, ano }) {
   let { slots, perdidos } = montarSlots(ano, mes);
+  if (dias?.length) {
+    slots = slots.filter((s) => dias.includes(s.dia));
+    const faltam = dias.filter((d) => !slots.some((s) => s.dia === d));
+    if (faltam.length) throw new Error(`--dias: ${faltam.join(", ")} não é peça do calendário de ${mes}/${ano}.`);
+    const existentes = await trello(`/lists/${LIST_RASCUNHO}/cards`, { fields: "name" });
+    slots = slots.filter((s) => {
+      const ja = existentes.some((c) => c.name.startsWith(`${dd(s.dia)}/${dd(mes)} · `) && !/· Stories ·/.test(c.name) && !/· Comemorativo ·/.test(c.name));
+      if (ja) console.log(`  ${dd(s.dia)}/${dd(mes)} já tem peça em Rascunho — não duplico.`);
+      return !ja;
+    });
+    if (!slots.length) { console.log("Nada a criar."); return; }
+    refazer = true; // os dias pedidos não passam pelo filtro "mês já montado"
+  }
   console.log(`${MESES[mes - 1]}/${ano}: ${slots.length} slot(s) no calendário.`);
   for (const s of slots) {
     console.log(`  ${dd(s.dia)}/${dd(mes)} · ${s.formato}${s.gancho ? ` · ${s.gancho}` : ""}`);
@@ -300,8 +313,14 @@ async function run({ dryRun, refazer, modelo, plano, mes, ano }) {
     if (!slots.length) { console.log("Nenhuma pauta nova para criar."); return; }
   }
 
-  const pecas = await editorialOficial(slots.filter(slot => !slot.comemorativa), ano, mes);
+  const saudacao = (slot) => !!slot.especial?.dispensaLastro;
+  const pecas = await editorialOficial(slots.filter(slot => !slot.comemorativa && !saudacao(slot)), ano, mes);
   for (const slot of slots) if (slot.comemorativa) pecas.push(slot.comemorativa);
+  for (const slot of slots.filter(saudacao)) {
+    const texto = saudacaoInstitucional(slot.especial.campanha);
+    if (!texto) throw new Error(`saudação "${slot.especial.campanha}" sem texto institucional aprovado — o dia ${dd(slot.dia)} fica pendente; nada foi criado.`);
+    pecas.push({ ...texto, dia: slot.dia, bib: null, prova: null, stories: "" });
+  }
 
   const porDia = new Map(pecas.map((p) => [Number(p.dia), p]));
   const faltando = slots.filter((s) => !porDia.has(s.dia));
@@ -316,7 +335,7 @@ async function run({ dryRun, refazer, modelo, plano, mes, ano }) {
   // que --modelo escreve e ninguém preencheu.
   const vazios = ["tema", "legenda", "visual", "stories"];
   const incompletos = slots
-    .map((s) => ({ s, falta: vazios.filter((c) => !((s.comemorativa || s.especial?.acao === "extra") && c === "stories") && !String(porDia.get(s.dia)[c] || "").trim()) }))
+    .map((s) => ({ s, falta: vazios.filter((c) => !((s.comemorativa || s.especial?.acao === "extra" || s.especial?.dispensaLastro) && c === "stories") && !String(porDia.get(s.dia)[c] || "").trim()) }))
     .filter((x) => x.falta.length);
   if (incompletos.length) {
     throw new Error(
@@ -342,10 +361,11 @@ async function run({ dryRun, refazer, modelo, plano, mes, ano }) {
     const tituloStories = `${dd(slot.dia)}/${dd(mes)} · Stories · apoio ${slot.formato === "Newsletter" ? "à" : "ao"} ${slot.formato} "${tema}"`;
     const descStories = montarDesc({ ...p, legenda: p.stories }, hoje);
     // Publicação extra da planilha não tem Stories: os Stories seguem a régua própria.
-    const comStories = slot.especial?.acao !== "extra";
+    // Saudação institucional também não (como as comemorativas antigas).
+    const comStories = slot.especial?.acao !== "extra" && !slot.especial?.dispensaLastro;
 
     if (dryRun) {
-      console.log(`\nDRY: ${titulo} · ${p.bib} · A99 ${p.prova}`);
+      console.log(`\nDRY: ${titulo} · ${p.bib || "saudação institucional"}${p.prova ? " · A99 " + p.prova : ""}`);
       console.log(`     ${String(p.legenda).replace(/\n+/g, " ").slice(0, 120)}...`);
       console.log(`     [VISUAL] ${p.visual}`);
       if (slot.especial) console.log(`     [ESPECIAL] ${slot.especial.acao} · ${slot.especial.hora} · planilha ${slot.especial.fonte}`);
@@ -360,7 +380,7 @@ async function run({ dryRun, refazer, modelo, plano, mes, ano }) {
   }
 
   console.log(dryRun
-    ? `\n[DRY-RUN] ${slots.reduce((total, slot) => total + (slot.comemorativa || slot.especial?.acao === "extra" ? 1 : 2), 0)} cartão(ões) seriam criados. Nada foi escrito no Trello.`
+    ? `\n[DRY-RUN] ${slots.reduce((total, slot) => total + (slot.comemorativa || slot.especial?.acao === "extra" || slot.especial?.dispensaLastro ? 1 : 2), 0)} cartão(ões) seriam criados. Nada foi escrito no Trello.`
     : `\n${criados} cartão(ões) criados em Rascunho.`);
 
 }
@@ -379,6 +399,9 @@ run({
   refazer: args.includes("--refazer"),
   modelo: args.includes("--modelo"),
   plano: args.includes("--plano"),
+  // --dias=24,31: cria só esses dias (reconciliação de um mês já montado). Não duplica:
+  // pula o dia que já tem peça de feed com o mesmo DD/MM.
+  dias: (args.find((x) => x.startsWith("--dias=")) || "").slice(7).split(",").filter(Boolean).map(Number),
   mes: arg("mes") || Number(process.env.CRONOGRAMA_MES) || proximo.getMonth() + 1,
   ano: arg("ano") || Number(process.env.CRONOGRAMA_ANO) || proximo.getFullYear(),
 }).catch((e) => { console.error("FATAL:", e.message); process.exit(1); });

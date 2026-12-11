@@ -69,3 +69,11 @@ test('fora do período da planilha a lista institucional antiga ainda valida os 
   const antigo={...card,desc:card.desc.replace('2028-12-25','2026-12-25')};
   assert.equal(comemorativaDoCartao(antigo),null);
 });
+
+test('saudação da planilha usa o texto institucional aprovado e não tem Stories',async()=>{
+  const {saudacaoInstitucional}=await import('./calendario_regras.mjs');
+  assert.equal(saudacaoInstitucional('Natal').tema,'Feliz Natal!');
+  assert.equal(saudacaoInstitucional('Feliz Ano-Novo').tema,'Feliz Ano Novo!');
+  assert.equal(saudacaoInstitucional('Dia do Trabalho').tema,'Dia do Trabalho');
+  assert.equal(saudacaoInstitucional('Campanha inventada'),null);
+});

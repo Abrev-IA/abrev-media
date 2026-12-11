@@ -30,6 +30,15 @@ export function horarioStory(diaSemana, apoio) {
 import { readFileSync } from "node:fs";
 export const ESPECIAIS = JSON.parse(readFileSync(new URL("./calendario_especiais.json", import.meta.url), "utf8"));
 
+// Saudações institucionais da planilha (dispensam lastro). Enquanto a rota editorial do
+// Cockpit não lê os campos da planilha, o texto é o institucional já aprovado (os mesmos
+// de COMEMORACOES), sem passar pelo planejador; a A99 audita a ARTE na rotina de artes.
+const SAUDACOES = { "Natal": "12-25", "Feliz Ano-Novo": "01-01", "Dia do Trabalho": "05-01" };
+export function saudacaoInstitucional(campanha) {
+  const m = COMEMORACOES[SAUDACOES[campanha]];
+  return m ? { tema: m.tema, legenda: m.legenda, visual: m.visual } : null;
+}
+
 export function dentroDaCobertura(dataIso) {
   return dataIso >= ESPECIAIS.cobertura.de && dataIso <= ESPECIAIS.cobertura.ate;
 }
