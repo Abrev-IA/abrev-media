@@ -7,10 +7,42 @@
 // a documentação. Mudou a regra? Muda aqui, e as duas pontas acompanham.
 
 // Horário de Brasília. Prática medida nos `due` de novembro/2026.
-export const HORARIO_PECA = { "reel+card": "19:00", reel: "19:00", carrossel: "19:00", newsletter: "08:00", comemorativo: "10:00" };
+export const HORARIO_PECA = { "reel+card": "19:00", reel: "19:00", carrossel: "19:00", estatico: "19:00", newsletter: "08:00", comemorativo: "10:00" };
 
 // Story de apoio. 12h30 é o story que ANTECIPA o carrossel das 19h — por isso difere.
-export const HORARIO_STORY = { "reel+card": "19:00", reel: "19:00", carrossel: "12:30", newsletter: "08:00" };
+export const HORARIO_STORY = { "reel+card": "19:00", reel: "19:00", carrossel: "12:30", estatico: "12:30", newsletter: "08:00" };
+
+// Régua aprovada em 09/12/2026 (Manual de Marketing, seção 01): a hora do Story depende do
+// DIA DA SEMANA, não do formato. Terça 12h30 (antecipa o carrossel das 19h); quinta 19h
+// (junto do carrossel, no espaço que era do Reel); newsletter 8h. Outro dia: tabela acima.
+export function horarioStory(diaSemana, apoio) {
+  if (apoio === "newsletter") return HORARIO_STORY.newsletter;
+  if (diaSemana === 2) return "12:30";
+  if (diaSemana === 4) return "19:00";
+  return HORARIO_STORY[apoio] || null;
+}
+
+// ---------------------------------------------------------------------------
+// Datas especiais e campanhas: RETRATO versionado da aba "Calendário" da planilha oficial
+// (calendario_especiais.json, com fileId e modifiedTime). A planilha governa as exceções do
+// feed: "substitui" ocupa o espaço regular do dia; "extra" acrescenta uma única peça.
+// No período coberto, feriado fora da planilha NÃO gera saudação automática.
+import { readFileSync } from "node:fs";
+export const ESPECIAIS = JSON.parse(readFileSync(new URL("./calendario_especiais.json", import.meta.url), "utf8"));
+
+export function dentroDaCobertura(dataIso) {
+  return dataIso >= ESPECIAIS.cobertura.de && dataIso <= ESPECIAIS.cobertura.ate;
+}
+
+// Linhas do mês. Lança se o mês não estiver inteiramente coberto pelo retrato: melhor o mês
+// ficar pendente do que montar a pauta sem conferir a planilha.
+export function especiaisDoMes(ano, mes) {
+  const dd = n => String(n).padStart(2, "0");
+  const ini = ano + "-" + dd(mes) + "-01", fim = ano + "-" + dd(mes) + "-" + dd(new Date(Date.UTC(ano, mes, 0)).getUTCDate());
+  if (!dentroDaCobertura(ini) || !dentroDaCobertura(fim)) return null;
+  return ESPECIAIS.linhas.filter(l => l.data.startsWith(ano + "-" + dd(mes) + "-"))
+    .map(l => ({ ...l, dia: Number(l.data.slice(8, 10)) }));
+}
 
 function mensagemInstitucional(tema, legenda) {
   return {
@@ -72,6 +104,7 @@ export function datasMoveis(ano) {
 export function publicacaoComemorativa(ano, mes, dia) {
   const dd = n => String(n).padStart(2, "0");
   const data = dd(mes) + "-" + dd(dia);
+  if (dentroDaCobertura(ano + "-" + data)) return null; // a planilha governa este período
   const mensagem = COMEMORACOES[data] ?? (data === datasMoveis(ano).paixaoDeCristo ? PAIXAO_DE_CRISTO : null);
   return mensagem ? { ...mensagem, dia, formato: "Comemorativo", data: ano + "-" + data } : null;
 }
@@ -80,7 +113,7 @@ export function comemorativaDoCartao(card) {
   const marcador = /^\[COMEMORATIVA\] (20\d\d)-(\d\d)-(\d\d)$/m.exec(card.desc || "");
   if (!marcador) return null;
   const [ano, mes, dia] = marcador.slice(1).map(Number);
-  const pauta = publicacaoComemorativa(ano, mes, dia);
+  const pauta = publicacaoComemorativa(ano, mes, dia); // null no período da planilha: o card antigo não é mais agendado
   const nome = marcador[3] + "/" + marcador[2] + " · Comemorativo · " + pauta?.tema;
   const legenda = card.desc.split(/\r?\n\s*\[/)[0].trim();
   const visual = /^\[VISUAL\] (.+)$/m.exec(card.desc)?.[1]?.trim();
@@ -109,15 +142,19 @@ export const ETIQUETA_APROVADO = "Aprovado";
 // Texto legível das regras, para quem abrir o calendário daqui a três meses saber como
 // ele foi montado. É conteúdo, não código: pode ser editado à vontade.
 export const REGRAS = {
-  atualizado_em: "2026-12-04",
-  cadencia: "Posts de feed às terças e quintas; newsletter quinzenal. Cada post e cada newsletter tem um Stories de apoio no mesmo dia.",
-  feriados_comemorativos: "Cada feriado do calendário nacional tem um card institucional próprio, mesmo no fim de semana. A Paixão de Cristo é calculada a cada ano. A arte passa pelo A99 antes do agendamento.",
+  atualizado_em: "2026-12-10",
+  cadencia: "Régua de 09/12/2026: terça carrossel 19h com Story 12h30; quinta carrossel 19h com Story 19h (no lugar do Reel); 2ª e 4ª sextas newsletter e Story 8h.",
+  feriados_comemorativos: "No período coberto pela planilha de datas especiais (dez/2026 a dez/2027), feriado fora da planilha não gera saudação. A planilha diz o que substitui um post regular e o que é publicação extra. Fora desse período vale a lista institucional antiga.",
+  planilha: "Retrato em calendario_especiais.json (fileId " + ESPECIAIS.fonte.fileId + ", versão " + ESPECIAIS.fonte.modifiedTime + ").",
   horarios_brt: {
     "Comemorativo": HORARIO_PECA.comemorativo,
     "Carrossel": HORARIO_PECA.carrossel,
     "Reel": HORARIO_PECA.reel,
     "Reel+Card": HORARIO_PECA["reel+card"],
     "Newsletter": HORARIO_PECA.newsletter,
+    "Estático (datas especiais)": "hora da planilha",
+    "Stories de apoio — terça": "12:30",
+    "Stories de apoio — quinta": "19:00",
     "Stories de apoio a Carrossel": HORARIO_STORY.carrossel,
     "Stories de apoio a Reel": HORARIO_STORY.reel,
     "Stories de apoio a Newsletter": HORARIO_STORY.newsletter,

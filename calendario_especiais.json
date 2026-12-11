@@ -1,0 +1,246 @@
+{
+  "_leia": "RETRATO da aba 'Calendário' da planilha oficial de datas especiais. Fonte: Drive. Atualizar este arquivo sempre que a planilha mudar; o cronograma recusa o mês se a cobertura não incluir a data.",
+  "fonte": {
+    "arquivo": "Calendario_Editorial_ABREV_2026_2027.xlsx",
+    "fileId": "1srQ9bazNbuEHf4xLJ9xvp7U2Dy2sgKGE",
+    "modifiedTime": "2026-12-09T18:30:33.436Z",
+    "aba": "Calendário",
+    "retratoEm": "2026-12-10"
+  },
+  "cobertura": {
+    "de": "2026-12-01",
+    "ate": "2027-12-31"
+  },
+  "linhas": [
+    {
+      "data": "2026-12-24",
+      "campanha": "Natal",
+      "pautaSugestiva": "Mensagem de Natal da ABREV e agradecimento a quem atua na cadeia da reversa.",
+      "formato": "Estático",
+      "hora": "19:00",
+      "acao": "substitui",
+      "dispensaLastro": true,
+      "observacao": "Prioridade de produção. Consolidar a saudação de Natal nesta data."
+    },
+    {
+      "data": "2026-12-31",
+      "campanha": "Feliz Ano-Novo",
+      "pautaSugestiva": "Desejar um bom 2027 e agradecer às pessoas e organizações que constroem o ecossistema.",
+      "formato": "Estático",
+      "hora": "19:00",
+      "acao": "substitui",
+      "dispensaLastro": true,
+      "observacao": "Prioridade de produção. Usar esta peça como a única saudação de Ano-Novo."
+    },
+    {
+      "data": "2027-01-05",
+      "campanha": "Pós-Natal e pós-festas",
+      "pautaSugestiva": "Organizar o pico de trocas e devoluções: triagem, comunicação de prazos e reintegração de produtos aptos ao estoque.",
+      "formato": "Carrossel",
+      "hora": "19:00",
+      "acao": "substitui",
+      "dispensaLastro": false,
+      "observacao": "Primeira publicação regular de feed após as festas."
+    },
+    {
+      "data": "2027-02-04",
+      "campanha": "Preparação para o Carnaval",
+      "pautaSugestiva": "Revisar janelas de coleta e recebimento, cobertura do atendimento e comunicação de prazos ao consumidor.",
+      "formato": "Carrossel",
+      "hora": "19:00",
+      "acao": "substitui",
+      "dispensaLastro": false,
+      "observacao": "Data proposta antes do período de 08 a 10/02."
+    },
+    {
+      "data": "2027-03-15",
+      "campanha": "Dia Nacional do Consumidor",
+      "pautaSugestiva": "Legislação de trocas e devoluções: explicar direito de arrependimento, política comercial de troca e como comunicar as condições com clareza.",
+      "formato": "Carrossel",
+      "hora": "10:00",
+      "acao": "extra",
+      "dispensaLastro": false,
+      "observacao": "Conferir legislação e fontes do acervo no briefing."
+    },
+    {
+      "data": "2027-03-30",
+      "campanha": "Dia Internacional do Lixo Zero",
+      "pautaSugestiva": "Prevenir desperdício na reversa: avaliar a condição do item e priorizar reaproveitamento, reparo, revenda ou destinação adequada conforme o caso.",
+      "formato": "Carrossel",
+      "hora": "19:00",
+      "acao": "substitui",
+      "dispensaLastro": false,
+      "observacao": "Usar exemplos sustentados pelo acervo."
+    },
+    {
+      "data": "2027-04-22",
+      "campanha": "Dia Internacional da Mãe Terra",
+      "pautaSugestiva": "Como reparo, revenda e reaproveitamento podem prolongar a vida útil dos produtos devolvidos.",
+      "formato": "Carrossel",
+      "hora": "19:00",
+      "acao": "substitui",
+      "dispensaLastro": false,
+      "observacao": "Pauta explicativa."
+    },
+    {
+      "data": "2027-05-01",
+      "campanha": "Dia do Trabalho",
+      "pautaSugestiva": "Reconhecer profissionais do varejo, atendimento, logística e triagem que sustentam a reversa.",
+      "formato": "Estático",
+      "hora": "10:00",
+      "acao": "extra",
+      "dispensaLastro": true,
+      "observacao": "Já previsto na régua institucional."
+    },
+    {
+      "data": "2027-05-25",
+      "campanha": "Dia da Indústria",
+      "pautaSugestiva": "Como indústria e varejo podem organizar retorno ao fornecedor, análise de garantia, reparo e recuperação de valor.",
+      "formato": "Carrossel",
+      "hora": "19:00",
+      "acao": "substitui",
+      "dispensaLastro": false,
+      "observacao": "Pauta explicativa."
+    },
+    {
+      "data": "2027-06-03",
+      "campanha": "Junho Verde / Educação Ambiental",
+      "pautaSugestiva": "Abrir a série explicando a jornada do produto devolvido e as decisões que evitam o desperdício.",
+      "formato": "Carrossel",
+      "hora": "19:00",
+      "acao": "substitui",
+      "dispensaLastro": false,
+      "observacao": "Abertura de Junho Verde no Dia Nacional da Educação Ambiental."
+    },
+    {
+      "data": "2027-06-05",
+      "campanha": "Meio Ambiente e Reciclagem",
+      "pautaSugestiva": "Mensagem de conscientização sobre o destino responsável dos produtos e materiais que não podem voltar ao estoque.",
+      "formato": "Estático",
+      "hora": "10:00",
+      "acao": "extra",
+      "dispensaLastro": false,
+      "observacao": "Uma peça para as duas datas."
+    },
+    {
+      "data": "2027-06-06",
+      "campanha": "Dia do Profissional de Logística",
+      "pautaSugestiva": "Homenagear quem recebe, confere, tria, movimenta e encaminha produtos na operação de reversa.",
+      "formato": "Estático",
+      "hora": "10:00",
+      "acao": "extra",
+      "dispensaLastro": false,
+      "observacao": "Fechamento da sequência de abertura de Junho Verde."
+    },
+    {
+      "data": "2027-07-01",
+      "campanha": "Julho Sem Plástico",
+      "pautaSugestiva": "Embalagens na devolução: quando reaproveitar, quando substituir e como reduzir material de uso único preservando o produto.",
+      "formato": "Carrossel",
+      "hora": "19:00",
+      "acao": "substitui",
+      "dispensaLastro": false,
+      "observacao": "Abertura editorial proposta para a campanha do mês."
+    },
+    {
+      "data": "2027-07-16",
+      "campanha": "Dia do Comerciante",
+      "pautaSugestiva": "Mensagem ao varejo sobre a importância do pós-venda para a relação com o cliente.",
+      "formato": "Estático",
+      "hora": "10:00",
+      "acao": "extra",
+      "dispensaLastro": false,
+      "observacao": "Mensagem institucional curta."
+    },
+    {
+      "data": "2027-08-02",
+      "campanha": "Aniversário da Política Nacional de Resíduos Sólidos",
+      "pautaSugestiva": "Explicar a diferença entre devolução comercial e logística reversa pós-consumo, com exemplos de cada fluxo.",
+      "formato": "Carrossel",
+      "hora": "10:00",
+      "acao": "extra",
+      "dispensaLastro": false,
+      "observacao": "Conferir legislação e fontes do acervo no briefing."
+    },
+    {
+      "data": "2027-09-15",
+      "campanha": "Dia do Cliente",
+      "pautaSugestiva": "Valorizar um pós-venda que informa com clareza, resolve a devolução e respeita o tempo do cliente.",
+      "formato": "Estático",
+      "hora": "10:00",
+      "acao": "extra",
+      "dispensaLastro": false,
+      "observacao": "Mensagem institucional curta."
+    },
+    {
+      "data": "2027-09-20",
+      "campanha": "Dia Mundial da Limpeza",
+      "pautaSugestiva": "Mensagem de conscientização sobre responsabilidade na destinação de resíduos e a participação da cadeia do varejo.",
+      "formato": "Estático",
+      "hora": "10:00",
+      "acao": "extra",
+      "dispensaLastro": false,
+      "observacao": "Foco em conscientização."
+    },
+    {
+      "data": "2027-10-14",
+      "campanha": "Dia Internacional do Lixo Eletrônico",
+      "pautaSugestiva": "Apresentar caminhos para eletrônicos após o uso: reparo, reuso e destinação responsável, conforme a condição do produto.",
+      "formato": "Carrossel",
+      "hora": "19:00",
+      "acao": "substitui",
+      "dispensaLastro": false,
+      "observacao": "Integra a pauta de consumo sustentável de outubro."
+    },
+    {
+      "data": "2027-10-15",
+      "campanha": "Dia do Consumo Consciente",
+      "pautaSugestiva": "Mensagem de conscientização sobre escolhas que prolongam o uso dos produtos.",
+      "formato": "Estático",
+      "hora": "10:00",
+      "acao": "extra",
+      "dispensaLastro": false,
+      "observacao": "Integra a pauta de consumo sustentável de outubro."
+    },
+    {
+      "data": "2027-11-23",
+      "campanha": "Black Friday — preparação",
+      "pautaSugestiva": "Preparar o pós-venda: capacidade de atendimento, política de troca, comunicação de prazos e prevenção de fraude.",
+      "formato": "Carrossel",
+      "hora": "19:00",
+      "acao": "substitui",
+      "dispensaLastro": false,
+      "observacao": "Antecipação à Black Friday de 26/11."
+    },
+    {
+      "data": "2027-11-30",
+      "campanha": "Black Friday e Cyber Monday — pós-venda",
+      "pautaSugestiva": "Organizar triagem, destino dos produtos e indicadores de devolução após os picos promocionais.",
+      "formato": "Carrossel",
+      "hora": "19:00",
+      "acao": "substitui",
+      "dispensaLastro": false,
+      "observacao": "Black Friday em 26/11 e Cyber Monday em 29/11."
+    },
+    {
+      "data": "2027-12-25",
+      "campanha": "Natal",
+      "pautaSugestiva": "Mensagem institucional de Natal da ABREV.",
+      "formato": "Estático",
+      "hora": "10:00",
+      "acao": "extra",
+      "dispensaLastro": true,
+      "observacao": "Data de 2027 já prevista na régua institucional."
+    },
+    {
+      "data": "2027-12-28",
+      "campanha": "Pós-Natal — trocas de presentes",
+      "pautaSugestiva": "Comunicar prazos e rotas de troca, organizar a triagem e planejar o início de janeiro.",
+      "formato": "Carrossel",
+      "hora": "19:00",
+      "acao": "substitui",
+      "dispensaLastro": false,
+      "observacao": "Data proposta no primeiro espaço regular de feed após o Natal."
+    }
+  ]
+}

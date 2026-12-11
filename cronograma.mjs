@@ -28,7 +28,7 @@
 //      node cronograma.mjs --modelo                    # só gera o JSON do mês p/ preencher
 //      node --env-file=.env cronograma.mjs --mes=12 --ano=2026
 
-import { datasMoveis, FERIADOS_FIXOS, mmdd, publicacaoComemorativa } from "./calendario_regras.mjs";
+import { datasMoveis, FERIADOS_FIXOS, mmdd, publicacaoComemorativa, especiaisDoMes, ESPECIAIS } from "./calendario_regras.mjs";
 import { login } from "./art_runner.mjs";
 import { writeFile, mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -48,7 +48,9 @@ const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho",
 // terça carrossel, quinta reel, newsletter na 2ª e na 4ª sexta. Mantida igual de
 // propósito — o calendário novo não deve inventar ritmo diferente do que a associação
 // já pratica.
-const CADENCIA = { 2: "Carrossel", 4: "Reel" }; // getDay(): 0=dom ... 2=ter, 4=qui
+// Régua aprovada em 09/12/2026: quinta passa a ter CARROSSEL às 19h, no espaço do Reel. A
+// volta do Reel recorrente depende de nova decisão, depois da curadoria do banco de mídia.
+const CADENCIA = { 2: "Carrossel", 4: "Carrossel" }; // getDay(): 0=dom ... 2=ter, 4=qui
 const SEXTAS_NEWSLETTER = [2, 4];               // 2ª e 4ª sexta-feira do mês
 
 // As vésperas ficam fora da cadência regular, assim como feriados e pontos facultativos.
@@ -92,7 +94,7 @@ function datasComerciais(ano, mes) {
 // reconhece (terça e quinta) vale mais do que fechar a conta de peças do mês. Em dezembro
 // de 2026 o remanejamento criava peça em 23/12 e 30/12, véspera de Natal e de réveillon,
 // a semana mais morta do calendário do varejo.
-export function montarSlots(ano, mes) {
+export function montarSlots(ano, mes, especiais) {
   const fer = feriados(ano);
   const comerciais = datasComerciais(ano, mes);
   const ultimo = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
@@ -128,10 +130,15 @@ export function montarSlots(ano, mes) {
   //  - o dia é feriado, fim de semana ou vizinho de uma peça: o gancho GRUDA na peça mais
   //    próxima em vez de criar uma terceira peça em três dias seguidos. As saudações
   //    comemorativas têm slots próprios e ficam fora dessa combinação.
+  const diasEspeciais = new Set(((especiais === undefined ? especiaisDoMes(ano, mes) : especiais) || []).map((l) => l.dia));
   for (const [dia, nome] of [...comerciais].sort((a, b) => a[0] - b[0])) {
     if (dia > ultimo) continue;
+    if (diasEspeciais.has(dia)) continue; // a planilha já cuida dessa data
     const d = new Date(Date.UTC(ano, mes - 1, dia));
-    const proprio = !ocupados.has(dia) && !fer.has(mmdd(d)) && ![0, 6].includes(d.getUTCDay())
+    // No período da planilha, peça fora da régua só nasce da planilha ("extra"): a data
+    // comercial vira só gancho de uma peça regular vizinha.
+    const proprio = !(especiais === undefined ? especiaisDoMes(ano, mes) : especiais)
+      && !ocupados.has(dia) && !fer.has(mmdd(d)) && ![0, 6].includes(d.getUTCDay())
       && !ocupados.has(dia - 1) && !ocupados.has(dia + 1);
     if (proprio) {
       ocupados.add(dia);
@@ -142,6 +149,27 @@ export function montarSlots(ano, mes) {
     const depois = slots.filter((s) => !s.comemorativa && s.dia >= dia).sort((a, b) => a.dia - b.dia)[0];
     const alvo = antes && !antes.gancho ? antes : depois && !depois.gancho ? depois : null;
     if (alvo) alvo.gancho = nome;
+  }
+
+  // Datas especiais da planilha oficial (retrato versionado). "substitui" ocupa o espaço
+  // regular do dia, mesmo que o dia esteja entre os mortos (24/12 e 31/12 de 2026);
+  // "extra" acrescenta uma única peça, sem Stories de apoio (Stories seguem a régua própria).
+  // A pauta é sugestiva: vai ao M01 como campanha e gancho; o M01 pode ajustar o enfoque.
+  const esp = especiais === undefined ? especiaisDoMes(ano, mes) : especiais;
+  if (esp === null && ano * 100 + mes >= 202612) {
+    // Mês sem retrato da planilha: pendente, não monta com regra antiga.
+    throw new Error(`a planilha de datas especiais não cobre ${String(mes).padStart(2, "0")}/${ano} — atualize calendario_especiais.json antes de montar o mês.`);
+  }
+  for (const linha of esp || []) {
+    const especial = { ...linha, fonte: ESPECIAIS.fonte.fileId + "@" + ESPECIAIS.fonte.modifiedTime };
+    const slot = { dia: linha.dia, formato: linha.formato, gancho: linha.campanha, especial };
+    if (linha.acao === "substitui") {
+      const i = slots.findIndex((s) => s.dia === linha.dia);
+      if (i >= 0) slots.splice(i, 1);
+      const j = perdidos.findIndex((p) => p.dia === linha.dia);
+      if (j >= 0) perdidos.splice(j, 1);
+    }
+    slots.push(slot);
   }
 
   slots.sort((a, b) => a.dia - b.dia);
@@ -160,15 +188,27 @@ async function editorialOficial(slots, ano, mes) {
   for (let index = 0; index < slots.length; index += 1) {
     const response = await fetch(new URL("/api/editorial/monthly",base), {
       method:"POST", headers:{cookie,"content-type":"application/json"},
-      body:JSON.stringify({slots:slots.slice(index,index+1),ano,mes,anteriores:pecas.map(p=>p.tema)})
+      body:JSON.stringify({slots:slots.slice(index,index+1).map(paraEditorial),ano,mes,anteriores:pecas.map(p=>p.tema)})
     });
     const data = await response.json().catch(()=>({error:"O cockpit interrompeu o parecer (HTTP "+response.status+")."}));
-    if (!response.ok || !Array.isArray(data.pecas) || data.pecas.some(p=>!/^BIB_\d+$/.test(p.bib)||!/^[a-f0-9]{64}$/.test(p.prova)))
+    const dispensa = !!slots[index].especial?.dispensaLastro;
+    if (!response.ok || !Array.isArray(data.pecas) || data.pecas.some(p=>(!dispensa&&!/^BIB_\d+$/.test(p.bib))||!/^[a-f0-9]{64}$/.test(p.prova)))
       throw Error(data.error || "Pauta sem parecer A99 e nota oficial.");
     pecas.push(...data.pecas);
     for (const item of data.pecas) console.log(`Pauta de ${item.dia}/${mes} aprovada pelo A99 · ${item.bib} · ${item.prova}`);
   }
   return pecas;
+}
+
+// O que vai ao planejamento (M01) por slot. Campos da planilha seguem o contrato combinado
+// com o Cockpit (/api/editorial/monthly): campanha, pautaSugestiva, acao, observacao,
+// dispensaLastro. O gancho repete campanha + pauta para a rota que ainda não lê os campos novos.
+function paraEditorial(slot) {
+  const { especial, ...base } = slot;
+  if (!especial) return base;
+  return { ...base, gancho: especial.campanha + " — pauta sugestiva: " + especial.pautaSugestiva,
+    campanha: especial.campanha, pautaSugestiva: especial.pautaSugestiva, acao: especial.acao,
+    observacao: especial.observacao, dispensaLastro: !!especial.dispensaLastro, hora: especial.hora };
 }
 
 function tauth() {
@@ -191,12 +231,16 @@ const dd = (n) => String(n).padStart(2, "0");
 // A descrição tem contrato com os outros scripts: `legendaDoCard` (art_routine e
 // aprovacao) corta no primeiro marcador entre colchetes, então a legenda vem primeiro e
 // tudo que é controle interno vem depois. `palavrasVisuais` procura a linha [VISUAL].
-function montarDesc(peça, hoje) {
+function montarDesc(peça, hoje, especial) {
   return [
     peça.legenda.trim(),
     "",
     `[VISUAL] ${peça.visual.trim()}`,
-    `[ACERVO] ${peça.bib} | A99 ${peça.prova}`,
+    `[ACERVO] ${peça.bib || "dispensado (saudação institucional)"} | A99 ${peça.prova}`,
+    ...(especial ? [
+      `[ESPECIAL] ${especial.data} | ${especial.campanha} | ${especial.acao} | planilha ${especial.fonte}`,
+      `[HORARIO] ${especial.hora}`,
+    ] : []),
     `[RASCUNHO] Pauta gerada automaticamente em ${hoje}. Mantido em Rascunho; não autoriza nem dispara publicação.`,
   ].join("\n");
 }
@@ -272,7 +316,7 @@ async function run({ dryRun, refazer, modelo, plano, mes, ano }) {
   // que --modelo escreve e ninguém preencheu.
   const vazios = ["tema", "legenda", "visual", "stories"];
   const incompletos = slots
-    .map((s) => ({ s, falta: vazios.filter((c) => !(s.comemorativa && c === "stories") && !String(porDia.get(s.dia)[c] || "").trim()) }))
+    .map((s) => ({ s, falta: vazios.filter((c) => !((s.comemorativa || s.especial?.acao === "extra") && c === "stories") && !String(porDia.get(s.dia)[c] || "").trim()) }))
     .filter((x) => x.falta.length);
   if (incompletos.length) {
     throw new Error(
@@ -297,23 +341,26 @@ async function run({ dryRun, refazer, modelo, plano, mes, ano }) {
     }
     const tituloStories = `${dd(slot.dia)}/${dd(mes)} · Stories · apoio ${slot.formato === "Newsletter" ? "à" : "ao"} ${slot.formato} "${tema}"`;
     const descStories = montarDesc({ ...p, legenda: p.stories }, hoje);
+    // Publicação extra da planilha não tem Stories: os Stories seguem a régua própria.
+    const comStories = slot.especial?.acao !== "extra";
 
     if (dryRun) {
       console.log(`\nDRY: ${titulo} · ${p.bib} · A99 ${p.prova}`);
       console.log(`     ${String(p.legenda).replace(/\n+/g, " ").slice(0, 120)}...`);
       console.log(`     [VISUAL] ${p.visual}`);
-      console.log(`DRY: ${tituloStories}`);
+      if (slot.especial) console.log(`     [ESPECIAL] ${slot.especial.acao} · ${slot.especial.hora} · planilha ${slot.especial.fonte}`);
+      if (comStories) console.log(`DRY: ${tituloStories}`);
       continue;
     }
-    await criarCartao(titulo, montarDesc(p, hoje));
-    await criarCartao(tituloStories, descStories);
-    criados += 2;
+    await criarCartao(titulo, montarDesc(p, hoje, slot.especial));
+    if (comStories) await criarCartao(tituloStories, descStories);
+    criados += comStories ? 2 : 1;
     console.log(`OK: ${titulo}`);
 
   }
 
   console.log(dryRun
-    ? `\n[DRY-RUN] ${slots.reduce((total, slot) => total + (slot.comemorativa ? 1 : 2), 0)} cartão(ões) seriam criados. Nada foi escrito no Trello.`
+    ? `\n[DRY-RUN] ${slots.reduce((total, slot) => total + (slot.comemorativa || slot.especial?.acao === "extra" ? 1 : 2), 0)} cartão(ões) seriam criados. Nada foi escrito no Trello.`
     : `\n${criados} cartão(ões) criados em Rascunho.`);
 
 }

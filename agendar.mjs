@@ -25,7 +25,7 @@
 //      node --env-file=.env agendar.mjs --sem-portao --dry-run   # confere ignorando o prazo
 
 import { parseArgs } from "node:util";
-import { HORARIO_PECA, HORARIO_STORY, BRT_PARA_UTC, PRAZO_OBJECAO_DIA, ETIQUETA_OBJECAO, ETIQUETA_APROVADO, comemorativaDoCartao } from "./calendario_regras.mjs";
+import { HORARIO_PECA, HORARIO_STORY, horarioStory, BRT_PARA_UTC, PRAZO_OBJECAO_DIA, ETIQUETA_OBJECAO, ETIQUETA_APROVADO, comemorativaDoCartao } from "./calendario_regras.mjs";
 
 const T = "https://api.trello.com/1";
 const LISTS = {
@@ -99,6 +99,7 @@ function tipoBase(texto) {
   if (/reel\s*\+\s*card/.test(t)) return "reel+card";
   if (/\breel\b/.test(t)) return "reel";
   if (/carrossel/.test(t)) return "carrossel";
+  if (/est[aá]tico/.test(t)) return "estatico";
   if (/newsletter/.test(t)) return "newsletter";
   if (t === "comemorativo") return "comemorativo";
   return null;
@@ -118,11 +119,16 @@ function dueDaTabela(card, agora = new Date()) {
   const dia = diaDoCard(card);
   if (!dia) return null;
   const [dd, mm] = dia.split("/").map(Number);
-  const hora = ehStory(card) ? HORARIO_STORY[apoiaQue(card)] : HORARIO_PECA[tipoBase(formatoDoCard(card))];
-  if (!hora) return null;
-  const [h, m] = hora.split(":").map(Number);
   const mesAtual = agora.getUTCMonth() + 1;
   const ano = agora.getUTCFullYear() + (mm < mesAtual - 6 ? 1 : 0);
+  // Régua de 09/12/2026: Story pela hora do DIA DA SEMANA (terça 12h30, quinta 19h,
+  // newsletter 8h); peça da planilha pela hora da planilha ([HORARIO] no card).
+  const diaSemana = new Date(Date.UTC(ano, mm - 1, dd)).getUTCDay();
+  const horaPlanilha = /^\[HORARIO\] (\d\d:\d\d)$/m.exec(card.desc || "")?.[1];
+  const hora = ehStory(card) ? horarioStory(diaSemana, apoiaQue(card))
+    : horaPlanilha || HORARIO_PECA[tipoBase(formatoDoCard(card))];
+  if (!hora) return null;
+  const [h, m] = hora.split(":").map(Number);
   return new Date(Date.UTC(ano, mm - 1, dd, h + BRT_PARA_UTC, m)).toISOString();
 }
 
