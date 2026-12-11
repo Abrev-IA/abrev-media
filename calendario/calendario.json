@@ -1,11 +1,12 @@
 {
-  "gerado_em": "2026-11-22T19:52:33.147Z",
+  "gerado_em": "2026-12-11T23:15:33.199Z",
   "fonte": "Trello (Calendário ABREV) + Graph API do Instagram",
-  "aviso": null,
+  "aviso": "Graph API: Error validating access token: The session has been invalidated because the user changed their password or Facebook has changed the session for security reasons.",
   "resumo": {
-    "publicado_sem_card": 17,
-    "publicado_fora_do_pipeline": 6,
-    "rascunho": 36
+    "rascunho": 27,
+    "publicado": 10,
+    "erro": 1,
+    "agendado": 9
   },
   "estados": {
     "rascunho": "planejado, ainda sem aprovação",
@@ -16,13 +17,19 @@
     "erro": "o publisher tentou e falhou"
   },
   "regras": {
-    "atualizado_em": "2026-11-22",
-    "cadencia": "Posts de feed às terças e quintas; newsletter quinzenal. Cada post e cada newsletter tem um Stories de apoio no mesmo dia.",
+    "atualizado_em": "2026-12-10",
+    "cadencia": "Régua de 09/12/2026: terça carrossel 19h com Story 12h30; quinta carrossel 19h com Story 19h (no lugar do Reel); 2ª e 4ª sextas newsletter e Story 8h.",
+    "feriados_comemorativos": "No período coberto pela planilha de datas especiais (dez/2026 a dez/2027), feriado fora da planilha não gera saudação. A planilha diz o que substitui um post regular e o que é publicação extra. Fora desse período vale a lista institucional antiga.",
+    "planilha": "Retrato em calendario_especiais.json (fileId 1srQ9bazNbuEHf4xLJ9xvp7U2Dy2sgKGE, versão 2026-12-09T18:30:33.436Z).",
     "horarios_brt": {
+      "Comemorativo": "10:00",
       "Carrossel": "19:00",
       "Reel": "19:00",
       "Reel+Card": "19:00",
       "Newsletter": "08:00",
+      "Estático (datas especiais)": "hora da planilha",
+      "Stories de apoio — terça": "12:30",
+      "Stories de apoio — quinta": "19:00",
       "Stories de apoio a Carrossel": "12:30",
       "Stories de apoio a Reel": "19:00",
       "Stories de apoio a Newsletter": "08:00"
@@ -51,180 +58,15 @@
   },
   "pecas": [
     {
-      "id": null,
-      "data": "2026-09-29",
-      "hora": "19:31",
-      "hora_fonte": "publicada",
-      "formato": "IMAGE",
-      "tema": null,
-      "estado": "publicado_sem_card",
-      "tem_arte": true,
-      "link": "https://www.instagram.com/p/Dd41nxOmkNU/"
-    },
-    {
-      "id": null,
-      "data": "2026-10-02",
-      "hora": "12:34",
-      "hora_fonte": "publicada",
-      "formato": "CAROUSEL_ALBUM",
-      "tema": null,
-      "estado": "publicado_sem_card",
-      "tem_arte": true,
-      "link": "https://www.instagram.com/p/Dd_0YYCkSyp/"
-    },
-    {
-      "id": null,
-      "data": "2026-10-05",
-      "hora": "12:44",
-      "hora_fonte": "publicada",
-      "formato": "CAROUSEL_ALBUM",
-      "tema": null,
-      "estado": "publicado_sem_card",
-      "tem_arte": true,
-      "link": "https://www.instagram.com/p/DeHj5IUFC3Z/"
-    },
-    {
-      "id": null,
-      "data": "2026-10-06",
-      "hora": "12:30",
-      "hora_fonte": "publicada",
-      "formato": "IMAGE",
-      "tema": null,
-      "estado": "publicado_sem_card",
-      "tem_arte": true,
-      "link": "https://www.instagram.com/p/DeKG_1hlFb9/"
-    },
-    {
-      "id": null,
-      "data": "2026-10-07",
-      "hora": "12:30",
-      "hora_fonte": "publicada",
-      "formato": "IMAGE",
-      "tema": null,
-      "estado": "publicado_sem_card",
-      "tem_arte": true,
-      "link": "https://www.instagram.com/p/DeMrzDGjNt2/"
-    },
-    {
-      "id": null,
-      "data": "2026-10-08",
-      "hora": "12:12",
-      "hora_fonte": "publicada",
-      "formato": "IMAGE",
-      "tema": null,
-      "estado": "publicado_sem_card",
-      "tem_arte": true,
-      "link": "https://www.instagram.com/p/DePOhRElrHr/"
-    },
-    {
-      "id": null,
-      "data": "2026-10-09",
-      "hora": "19:00",
-      "hora_fonte": "publicada",
-      "formato": "VIDEO",
-      "tema": null,
-      "estado": "publicado_sem_card",
-      "tem_arte": true,
-      "link": "https://www.instagram.com/reel/DeSiD0xDR_9/"
-    },
-    {
-      "id": null,
-      "data": "2026-10-13",
-      "hora": "12:30",
-      "hora_fonte": "publicada",
-      "formato": "CAROUSEL_ALBUM",
-      "tema": null,
-      "estado": "publicado_sem_card",
-      "tem_arte": true,
-      "link": "https://www.instagram.com/p/DecIk_TCPpl/"
-    },
-    {
-      "id": null,
-      "data": "2026-10-14",
-      "hora": "19:00",
-      "hora_fonte": "publicada",
-      "formato": "VIDEO",
-      "tema": null,
-      "estado": "publicado_sem_card",
-      "tem_arte": true,
-      "link": "https://www.instagram.com/reel/DefaBG3F5zn/"
-    },
-    {
-      "id": null,
-      "data": "2026-10-15",
-      "hora": "12:30",
-      "hora_fonte": "publicada",
-      "formato": "CAROUSEL_ALBUM",
-      "tema": null,
-      "estado": "publicado_sem_card",
-      "tem_arte": true,
-      "link": "https://www.instagram.com/p/DehSK3NjF5-/"
-    },
-    {
-      "id": null,
-      "data": "2026-10-16",
-      "hora": "19:00",
-      "hora_fonte": "publicada",
-      "formato": "VIDEO",
-      "tema": null,
-      "estado": "publicado_sem_card",
-      "tem_arte": true,
-      "link": "https://www.instagram.com/reel/DekjpWcjL8W/"
-    },
-    {
-      "id": null,
-      "data": "2026-10-19",
-      "hora": "12:30",
-      "hora_fonte": "publicada",
-      "formato": "CAROUSEL_ALBUM",
-      "tema": null,
-      "estado": "publicado_sem_card",
-      "tem_arte": true,
-      "link": "https://www.instagram.com/p/DerlVnFjUOv/"
-    },
-    {
-      "id": null,
-      "data": "2026-10-20",
-      "hora": "19:00",
-      "hora_fonte": "publicada",
-      "formato": "VIDEO",
-      "tema": null,
-      "estado": "publicado_sem_card",
-      "tem_arte": true,
-      "link": "https://www.instagram.com/reel/Deu2zs5m16w/"
-    },
-    {
-      "id": null,
-      "data": "2026-10-22",
-      "hora": "19:01",
-      "hora_fonte": "publicada",
-      "formato": "VIDEO",
-      "tema": null,
-      "estado": "publicado_sem_card",
-      "tem_arte": true,
-      "link": "https://www.instagram.com/reel/De0AaIYjxKw/"
-    },
-    {
-      "id": null,
-      "data": "2026-10-23",
-      "hora": "19:01",
-      "hora_fonte": "publicada",
-      "formato": "VIDEO",
-      "tema": null,
-      "estado": "publicado_sem_card",
-      "tem_arte": true,
-      "link": "https://www.instagram.com/reel/De2lPdxjZCA/"
-    },
-    {
       "id": "6ad93856379d46a1e677f321",
       "data": "2026-10-26",
       "hora": "19:00",
       "hora_fonte": "agendada",
       "formato": "Reel",
       "tema": "Encontro ABREV: o varejo reunido para falar de reversa",
-      "estado": "publicado_fora_do_pipeline",
+      "estado": "rascunho",
       "tem_arte": false,
-      "link": "https://www.instagram.com/reel/De-TmzKnweB/"
+      "link": null
     },
     {
       "id": "6adc3f20e2be6af3b9d83f79",
@@ -236,17 +78,6 @@
       "estado": "rascunho",
       "tem_arte": false,
       "link": null
-    },
-    {
-      "id": null,
-      "data": "2026-10-28",
-      "hora": "19:00",
-      "hora_fonte": "publicada",
-      "formato": "CAROUSEL_ALBUM",
-      "tema": null,
-      "estado": "publicado_sem_card",
-      "tem_arte": true,
-      "link": "https://www.instagram.com/p/DfDdIcwCSiO/"
     },
     {
       "id": "6adc3ec1515eeb0754f663fa",
@@ -266,9 +97,9 @@
       "hora_fonte": "agendada",
       "formato": "Carrossel",
       "tema": "Novembro é o mês da reversa",
-      "estado": "publicado_fora_do_pipeline",
+      "estado": "rascunho",
       "tem_arte": true,
-      "link": "https://www.instagram.com/p/DfS56JFAMnC/"
+      "link": null
     },
     {
       "id": "6ad44b33d572058548756a5c",
@@ -277,9 +108,9 @@
       "hora_fonte": "agendada",
       "formato": "Reel",
       "tema": "O custo invisível das devoluções",
-      "estado": "publicado_fora_do_pipeline",
+      "estado": "rascunho",
       "tem_arte": true,
-      "link": "https://www.instagram.com/reel/DfYDgwNiDRx/"
+      "link": null
     },
     {
       "id": "6adc3ec2d78bdf793729c654",
@@ -310,20 +141,9 @@
       "hora_fonte": "agendada",
       "formato": "Carrossel",
       "tema": "5 sinais de que sua reversa não aguenta o pico",
-      "estado": "publicado_fora_do_pipeline",
+      "estado": "rascunho",
       "tem_arte": true,
-      "link": "https://www.instagram.com/p/Dfk7dw-EWho/"
-    },
-    {
-      "id": null,
-      "data": "2026-11-11",
-      "hora": "08:30",
-      "hora_fonte": "publicada",
-      "formato": "CAROUSEL_ALBUM",
-      "tema": null,
-      "estado": "publicado_sem_card",
-      "tem_arte": true,
-      "link": "https://www.instagram.com/p/DfmYJ9RFEyT/"
+      "link": null
     },
     {
       "id": "6ad44b3603b77a6348610734",
@@ -332,9 +152,9 @@
       "hora_fonte": "agendada",
       "formato": "Reel",
       "tema": "Da devolução ao destino",
-      "estado": "publicado_fora_do_pipeline",
+      "estado": "rascunho",
       "tem_arte": true,
-      "link": "https://www.instagram.com/reel/DfqFFVMCt--/"
+      "link": null
     },
     {
       "id": "6adc3ec5585a25877594db37",
@@ -387,9 +207,9 @@
       "hora_fonte": "agendada",
       "formato": "Carrossel",
       "tema": "Checklist Black Friday da reversa",
-      "estado": "publicado_fora_do_pipeline",
+      "estado": "rascunho",
       "tem_arte": true,
-      "link": "https://www.instagram.com/p/Df29BmVlJiN/"
+      "link": null
     },
     {
       "id": "6ad44b3ac907ec503a3660aa",
@@ -432,6 +252,28 @@
       "formato": "Carrossel",
       "tema": "Semana da Black Friday: a reversa também",
       "estado": "rascunho",
+      "tem_arte": true,
+      "link": null
+    },
+    {
+      "id": "6b0766a447c4168544aa5e4c",
+      "data": "2026-11-25",
+      "hora": "19:51",
+      "hora_fonte": "agendada",
+      "formato": "Carrossel",
+      "tema": "Quem somos: a ABREV",
+      "estado": "publicado",
+      "tem_arte": true,
+      "link": null
+    },
+    {
+      "id": "6b0769684ac3ca53b19c77b3",
+      "data": "2026-11-25",
+      "hora": "20:03",
+      "hora_fonte": "agendada",
+      "formato": "Carrossel",
+      "tema": "Quem somos: a ABREV",
+      "estado": "publicado",
       "tem_arte": true,
       "link": null
     },
@@ -503,90 +345,90 @@
     },
     {
       "id": "6af611ad3f7f3ddaa745be24",
-      "data": "2026-12-01",
+      "data": "2026-12-02",
       "hora": "12:30",
-      "hora_fonte": "prevista pela tabela",
+      "hora_fonte": "agendada",
       "formato": "Stories",
       "tema": "apoio ao Carrossel \"Dezembro vende e devolve ao mesmo tempo\"",
-      "estado": "rascunho",
-      "tem_arte": false,
+      "estado": "publicado",
+      "tem_arte": true,
       "link": null
     },
     {
       "id": "6af611ad9077b6b946c2ac2b",
-      "data": "2026-12-01",
+      "data": "2026-12-02",
       "hora": "19:00",
-      "hora_fonte": "prevista pela tabela",
+      "hora_fonte": "agendada",
       "formato": "Carrossel",
       "tema": "Dezembro vende e devolve ao mesmo tempo",
-      "estado": "rascunho",
-      "tem_arte": false,
+      "estado": "publicado",
+      "tem_arte": true,
       "link": null
     },
     {
       "id": "6af611aec15c6d818d57ed32",
       "data": "2026-12-03",
       "hora": "19:00",
-      "hora_fonte": "prevista pela tabela",
+      "hora_fonte": "agendada",
       "formato": "Reel",
       "tema": "O prazo de troca começa na venda",
-      "estado": "rascunho",
-      "tem_arte": false,
+      "estado": "publicado",
+      "tem_arte": true,
       "link": null
     },
     {
       "id": "6af611ae63252334bf3fca4b",
       "data": "2026-12-03",
       "hora": "19:00",
-      "hora_fonte": "prevista pela tabela",
+      "hora_fonte": "agendada",
       "formato": "Stories",
       "tema": "apoio ao Reel \"O prazo de troca começa na venda\"",
-      "estado": "rascunho",
-      "tem_arte": false,
+      "estado": "publicado",
+      "tem_arte": true,
       "link": null
     },
     {
       "id": "6af611af145b43cd02414f2a",
       "data": "2026-12-08",
       "hora": "12:30",
-      "hora_fonte": "prevista pela tabela",
+      "hora_fonte": "agendada",
       "formato": "Stories",
       "tema": "apoio ao Carrossel \"O estoque que volta também é estoque\"",
-      "estado": "rascunho",
-      "tem_arte": false,
+      "estado": "publicado",
+      "tem_arte": true,
       "link": null
     },
     {
       "id": "6af611ae81d1c2efe7ae4c8c",
       "data": "2026-12-08",
       "hora": "19:00",
-      "hora_fonte": "prevista pela tabela",
+      "hora_fonte": "agendada",
       "formato": "Carrossel",
       "tema": "O estoque que volta também é estoque",
-      "estado": "rascunho",
-      "tem_arte": false,
+      "estado": "publicado",
+      "tem_arte": true,
       "link": null
     },
     {
       "id": "6af611af727a24cf6d3b4ab5",
       "data": "2026-12-10",
       "hora": "19:00",
-      "hora_fonte": "prevista pela tabela",
+      "hora_fonte": "agendada",
       "formato": "Reel",
       "tema": "A embalagem decide a viagem de volta",
-      "estado": "rascunho",
-      "tem_arte": false,
+      "estado": "publicado",
+      "tem_arte": true,
       "link": null
     },
     {
       "id": "6af611af972457c410ff1ee3",
       "data": "2026-12-10",
       "hora": "19:00",
-      "hora_fonte": "prevista pela tabela",
+      "hora_fonte": "agendada",
       "formato": "Stories",
       "tema": "apoio ao Reel \"A embalagem decide a viagem de volta\"",
-      "estado": "rascunho",
-      "tem_arte": false,
+      "estado": "publicado",
+      "tem_arte": true,
       "link": null
     },
     {
@@ -597,82 +439,104 @@
       "formato": "Newsletter",
       "tema": "Reversa no pico: o que dezembro ensina",
       "estado": "rascunho",
-      "tem_arte": false,
+      "tem_arte": true,
       "link": null
     },
     {
       "id": "6af611b0219be1c1cd5cd7ab",
       "data": "2026-12-11",
       "hora": "08:00",
-      "hora_fonte": "prevista pela tabela",
+      "hora_fonte": "agendada",
       "formato": "Stories",
       "tema": "apoio à Newsletter \"Reversa no pico: o que dezembro ensina\"",
-      "estado": "rascunho",
-      "tem_arte": false,
+      "estado": "erro",
+      "tem_arte": true,
       "link": null
     },
     {
       "id": "6af611b1456b9f6cc226421c",
       "data": "2026-12-15",
       "hora": "12:30",
-      "hora_fonte": "prevista pela tabela",
+      "hora_fonte": "agendada",
       "formato": "Stories",
       "tema": "apoio ao Carrossel \"Os últimos dias de prazo são os mais caros\"",
-      "estado": "rascunho",
-      "tem_arte": false,
+      "estado": "agendado",
+      "tem_arte": true,
       "link": null
     },
     {
       "id": "6af611b102cd0e6743aa8c4b",
       "data": "2026-12-15",
       "hora": "19:00",
-      "hora_fonte": "prevista pela tabela",
+      "hora_fonte": "agendada",
       "formato": "Carrossel",
       "tema": "Os últimos dias de prazo são os mais caros",
-      "estado": "rascunho",
-      "tem_arte": false,
+      "estado": "agendado",
+      "tem_arte": true,
+      "link": null
+    },
+    {
+      "id": "6b1630092770bcf31106c974",
+      "data": "2026-12-16",
+      "hora": "19:00",
+      "hora_fonte": "agendada",
+      "formato": "Carrossel",
+      "tema": "ReTuna: Varejo Circular",
+      "estado": "agendado",
+      "tem_arte": true,
       "link": null
     },
     {
       "id": "6af611b27869b1ef6edd7a75",
       "data": "2026-12-17",
       "hora": "19:00",
-      "hora_fonte": "prevista pela tabela",
+      "hora_fonte": "agendada",
       "formato": "Reel",
       "tema": "O pós-venda que o cliente lembra",
-      "estado": "rascunho",
-      "tem_arte": false,
+      "estado": "agendado",
+      "tem_arte": true,
       "link": null
     },
     {
       "id": "6af611b25d18b2b32b1032ad",
       "data": "2026-12-17",
       "hora": "19:00",
-      "hora_fonte": "prevista pela tabela",
+      "hora_fonte": "agendada",
       "formato": "Stories",
       "tema": "apoio ao Reel \"O pós-venda que o cliente lembra\"",
-      "estado": "rascunho",
-      "tem_arte": false,
+      "estado": "agendado",
+      "tem_arte": true,
       "link": null
     },
     {
       "id": "6af611b3de52f0164b52bb89",
       "data": "2026-12-22",
       "hora": "12:30",
-      "hora_fonte": "prevista pela tabela",
+      "hora_fonte": "agendada",
       "formato": "Stories",
       "tema": "apoio ao Carrossel \"Depois do presente vem a troca\"",
-      "estado": "rascunho",
-      "tem_arte": false,
+      "estado": "agendado",
+      "tem_arte": true,
       "link": null
     },
     {
       "id": "6af611b2efde790d132be2a1",
       "data": "2026-12-22",
       "hora": "19:00",
-      "hora_fonte": "prevista pela tabela",
+      "hora_fonte": "agendada",
       "formato": "Carrossel",
       "tema": "Depois do presente vem a troca",
+      "estado": "agendado",
+      "tem_arte": true,
+      "link": null
+    },
+    {
+      "id": "6b1b4cb445eeeabc84b71783",
+      "data": "2026-12-24",
+      "hora": null,
+      "hora_fonte": null,
+      "formato": "Estático",
+      "tema": "Feliz Natal!",
       "estado": "rascunho",
       "tem_arte": false,
       "link": null
@@ -681,20 +545,31 @@
       "id": "6af611b356d7e3debaf59e2d",
       "data": "2026-12-29",
       "hora": "12:30",
-      "hora_fonte": "prevista pela tabela",
+      "hora_fonte": "agendada",
       "formato": "Stories",
       "tema": "apoio ao Carrossel \"A onda de trocas começou\"",
-      "estado": "rascunho",
-      "tem_arte": false,
+      "estado": "agendado",
+      "tem_arte": true,
       "link": null
     },
     {
       "id": "6af611b33a5eae6efb2df1ea",
       "data": "2026-12-29",
       "hora": "19:00",
-      "hora_fonte": "prevista pela tabela",
+      "hora_fonte": "agendada",
       "formato": "Carrossel",
       "tema": "A onda de trocas começou",
+      "estado": "agendado",
+      "tem_arte": true,
+      "link": null
+    },
+    {
+      "id": "6b1b4cb430ae84f5f6a3ee96",
+      "data": "2026-12-31",
+      "hora": null,
+      "hora_fonte": null,
+      "formato": "Estático",
+      "tema": "Feliz Ano Novo!",
       "estado": "rascunho",
       "tem_arte": false,
       "link": null
