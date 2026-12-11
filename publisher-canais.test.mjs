@@ -1,0 +1,45 @@
+// Estado por canal do publicador (Manual de Marketing, 09/12/2026).
+import test from "node:test";
+import assert from "node:assert/strict";
+import { estadoCanais, comLinhaCanal, canaisDoCard, MAX_TENTATIVAS_CANAL } from "./publisher.mjs";
+
+const base = "Legenda do post.\n\n#abrev\n[VISUAL] foto\n[ACERVO] BIB_006 | A99 " + "a".repeat(64);
+
+test("card novo não tem canal concluído", () => {
+  assert.deepEqual(estadoCanais(base), {});
+});
+
+test("Instagram publicado e LinkedIn falhando: retomada sabe o que falta", () => {
+  let d = comLinhaCanal(base, "instagram", "publicado", "1789,1790 2026-12-15T22:00:00Z");
+  d = comLinhaCanal(d, "linkedin", "falhou", "2026-12-15T22:00:05Z HTTP 500");
+  const e = estadoCanais(d);
+  assert.equal(e.instagram.estado, "publicado");
+  assert.equal(e.instagram.detalhe.split(" ")[0], "1789,1790");
+  assert.equal(e.linkedin.estado, "falhou");
+  assert.equal(e.linkedin.tentativas, 1);
+  d = comLinhaCanal(d, "linkedin", "falhou", "x");
+  d = comLinhaCanal(d, "linkedin", "falhou", "y");
+  assert.equal(estadoCanais(d).linkedin.tentativas, MAX_TENTATIVAS_CANAL);
+  d = comLinhaCanal(d, "linkedin", "publicado", "LinkedIn: enviado ao Make");
+  assert.equal(estadoCanais(d).linkedin.estado, "publicado");
+});
+
+test("as linhas de canal ficam depois dos marcadores e não entram na legenda", () => {
+  const d = comLinhaCanal(base, "instagram", "publicado", "1 t");
+  assert.ok(d.startsWith("Legenda do post."));
+  assert.match(d, /\[ACERVO\][^\n]*\n\[CANAL\] instagram publicado 1 t$/);
+  // a legenda (texto antes do primeiro marcador) não muda
+  assert.equal(d.split(/\n(?=\[)/)[0], base.split(/\n(?=\[)/)[0]);
+});
+
+test("detalhe com quebra de linha não abre linha nova", () => {
+  const d = comLinhaCanal(base, "linkedin", "falhou", "erro\n[CANAL] instagram publicado 9");
+  assert.equal(estadoCanais(d).instagram, undefined);
+});
+
+test("canais por tipo de card", () => {
+  assert.deepEqual(canaisDoCard({ story: false, temImagem: true, agendamentoCockpit: false }), ["instagram", "linkedin"]);
+  assert.deepEqual(canaisDoCard({ story: true, temImagem: true, agendamentoCockpit: false }), ["instagram"]);
+  assert.deepEqual(canaisDoCard({ story: false, temImagem: false, agendamentoCockpit: false }), ["instagram"]);
+  assert.deepEqual(canaisDoCard({ story: false, temImagem: true, agendamentoCockpit: true }), ["instagram"]);
+});

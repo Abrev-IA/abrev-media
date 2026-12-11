@@ -25,6 +25,7 @@ import { writeFile, mkdtemp, rm, readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { uploadMedia, deleteMedia } from "./media_host.mjs";
 import { publishImage, publishReel, publishStory, publishCarousel } from "./ig_publish.mjs";
 import { ETIQUETA_OBJECAO } from "./calendario_regras.mjs";
@@ -154,6 +155,44 @@ function legenda(desc) {
   return (i < 0 ? linhas : linhas.slice(0, i)).join("\n").trim();
 }
 
+// ESTADO POR CANAL (Manual de Marketing, 09/12/2026). Cada canal concluído vira uma linha
+// "[CANAL] instagram publicado <ids> <quando>" no fim do desc. Assim:
+//   - sucesso parcial (Instagram foi, LinkedIn falhou) NÃO move o card para Publicado;
+//   - a retomada refaz só o canal pendente, sem repostar no Instagram;
+//   - a linha do Instagram é gravada ANTES de tentar o LinkedIn, para que uma queda no
+//     meio não leve a um segundo post igual.
+// As linhas começam com "[", então legenda() nunca as manda ao ar.
+export const MAX_TENTATIVAS_CANAL = 3;
+export function estadoCanais(desc) {
+  const est = {};
+  for (const m of String(desc || "").matchAll(/^\[CANAL\] (instagram|linkedin) (publicado|falhou|dispensado)(?: (.*))?$/gm)) {
+    const [, canal, estado, resto = ""] = m;
+    const atual = est[canal] || { tentativas: 0 };
+    if (estado === "falhou") est[canal] = { ...atual, estado: atual.estado === "publicado" ? "publicado" : "falhou", tentativas: atual.tentativas + 1, detalhe: resto };
+    else est[canal] = { ...atual, estado, detalhe: resto };
+  }
+  return est;
+}
+export function comLinhaCanal(desc, canal, estado, detalhe = "") {
+  const linha = `[CANAL] ${canal} ${estado}${detalhe ? " " + String(detalhe).replace(/\s+/g, " ").slice(0, 300) : ""}`;
+  return String(desc || "").replace(/\s+$/, "") + "\n" + linha;
+}
+// O LinkedIn entra só em card de imagem fora do agendamento do Cockpit (como antes).
+export function canaisDoCard({ story, temImagem, agendamentoCockpit }) {
+  return story || !temImagem || agendamentoCockpit ? ["instagram"] : ["instagram", "linkedin"];
+}
+
+async function gravarCanal(card, canal, estado, detalhe) {
+  const { key, token } = tauth();
+  const atual = await trello(`/cards/${card.id}`, { params: { fields: "desc" } });
+  const desc = comLinhaCanal(atual.desc, canal, estado, detalhe);
+  const res = await fetch(`${T}/cards/${card.id}?${new URLSearchParams({ key, token })}`, {
+    method: "PUT", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ desc }),
+  });
+  if (!res.ok) throw new Error(`Trello: não gravou o estado do canal ${canal} (HTTP ${res.status})`);
+  card.desc = desc;
+}
+
 function isStoryCard(card) {
   return /·\s*stories\s*·/i.test(card.name || "");
 }
@@ -189,41 +228,57 @@ async function publishCard(card) {
       const up = await uploadMedia(file, m.name);
       hosted.push({ up, video: isVideo(m) });
     }
-    // Story: cada anexo é uma story própria, publicada na ordem do card. Não é
-    // carrossel — o Instagram não tem carrossel de story, tem sequência.
-    if (story) {
-      const ids = [];
-      for (const h of hosted) {
-        ids.push(await publishStory(h.video ? { videoUrl: h.up.cdnUrl } : { imageUrl: h.up.cdnUrl }));
-      }
-      return ids;
-    }
-    // Card de reel traz o vídeo E a capa gerada pela esteira. Antes, dois anexos viravam
-    // carrossel misto; agora, havendo vídeo, sai reel, e a primeira imagem vira a capa.
-    const video = hosted.find((h) => h.video);
-    const capa = hosted.find((h) => !h.video);
-    const ids = video
-      ? [await publishReel({ videoUrl: video.up.cdnUrl, caption, coverUrl: capa?.up.cdnUrl })]
-      : hosted.length === 1
-        ? [await publishImage({ imageUrl: hosted[0].up.cdnUrl, caption })]
-        : [await publishCarousel({ items: hosted.map((h) => h.up.cdnUrl), caption })];
-    // LinkedIn depois do Instagram: falha aqui não desfaz o post do Instagram; vira aviso.
     const imgs = hosted.filter((h) => !h.video);
-    if (imgs.length && !hashes) {
+    const canais = canaisDoCard({ story, temImagem: imgs.length > 0, agendamentoCockpit: !!hashes });
+    const est = estadoCanais(card.desc);
+    const resultado = { canais, ids: [], linkedin: null, linkedinFalhou: false };
+
+    if (est.instagram?.estado === "publicado") {
+      resultado.ids = est.instagram.detalhe.split(" ")[0].split(",").filter(Boolean);
+      console.log(`  Instagram já publicado antes (${resultado.ids.join(",")}) — retomando só o que falta.`);
+    } else {
+      // Story: cada anexo é uma story própria, publicada na ordem do card. Não é
+      // carrossel — o Instagram não tem carrossel de story, tem sequência.
+      // Card de reel traz o vídeo E a capa; havendo vídeo, sai reel e a 1ª imagem vira capa.
+      const video = hosted.find((h) => h.video);
+      const capa = hosted.find((h) => !h.video);
+      if (story) {
+        for (const h of hosted) resultado.ids.push(await publishStory(h.video ? { videoUrl: h.up.cdnUrl } : { imageUrl: h.up.cdnUrl }));
+      } else {
+        resultado.ids = video
+          ? [await publishReel({ videoUrl: video.up.cdnUrl, caption, coverUrl: capa?.up.cdnUrl })]
+          : hosted.length === 1
+            ? [await publishImage({ imageUrl: hosted[0].up.cdnUrl, caption })]
+            : [await publishCarousel({ items: hosted.map((h) => h.up.cdnUrl), caption })];
+      }
+      await gravarCanal(card, "instagram", "publicado", `${resultado.ids.join(",")} ${new Date().toISOString()}`);
+    }
+
+    if (!canais.includes("linkedin")) {
+      resultado.linkedin = hashes ? "LinkedIn: fora do agendamento" : story ? null : "LinkedIn: pulado (só vídeo)";
+    } else if (est.linkedin?.estado === "publicado" || est.linkedin?.estado === "dispensado") {
+      resultado.linkedin = `LinkedIn: ${est.linkedin.estado} antes`;
+    } else {
       try {
-        ids.linkedin = process.env.LINKEDIN_API_URL
+        resultado.linkedin = process.env.LINKEDIN_API_URL
           ? await postLinkedInCarrossel(caption, imgs.map((h) => h.up.cdnUrl))
           : await postLinkedIn(card, caption, imgs[0].up.cdnUrl);
-      } catch (e) { ids.linkedin = `LinkedIn: FALHOU (${e.message})`; }
-    } else ids.linkedin = hashes ? "LinkedIn: fora do agendamento" : "LinkedIn: pulado (só vídeo)";
-    return ids;
+        // Sem webhook configurado o canal não existe aqui: é dispensado, não pendente.
+        await gravarCanal(card, "linkedin", /pulado/.test(resultado.linkedin) ? "dispensado" : "publicado", resultado.linkedin);
+      } catch (e) {
+        resultado.linkedin = `LinkedIn: FALHOU (${e.message})`;
+        resultado.linkedinFalhou = true;
+        await gravarCanal(card, "linkedin", "falhou", `${new Date().toISOString()} ${e.message}`).catch(() => {});
+      }
+    }
+    return resultado;
   } finally {
     for (const h of hosted) await deleteMedia(h.up.path, h.up.sha).catch(() => {});
     await rm(dir, { recursive: true, force: true }).catch(() => {});
   }
 }
 
-async function run(dry) {
+export async function run(dry) {
   const cards = await trello(`/lists/${LISTS.agendado}/cards`, {
     params: { fields: "name,desc,due,labels", attachments: "true", attachment_fields: "url,name,mimeType,bytes,isUpload,pos" },
   });
@@ -246,13 +301,26 @@ async function run(dry) {
       : media.length > 1 ? "carrossel" : media.length === 1 ? "imagem" : "SEM MÍDIA";
     if (dry) { console.log(`DRY: publicaria "${n}" (${fmt}, ${media.length} anexo(s))`); continue; }
     try {
-      const mediaIds = await publishCard(card);
+      const r = await publishCard(card);
       // Story não tem permalink público; igPermalink cai no fallback de media_id.
-      const permalink = (await Promise.all(mediaIds.map(igPermalink))).join(" · ");
+      const permalink = (await Promise.all(r.ids.map(igPermalink))).join(" · ");
+      if (r.linkedinFalhou) {
+        // Sucesso parcial: o card NÃO vai para Publicado. Fica em Agendado e a próxima
+        // rodada (15 min) refaz só o LinkedIn; esgotadas as tentativas, vai para Erro.
+        const tent = estadoCanais(card.desc).linkedin?.tentativas || 1;
+        const esgotou = tent >= MAX_TENTATIVAS_CANAL;
+        if (esgotou) await trello(`/cards/${card.id}`, { method: "PUT", params: { idList: LISTS.erro } });
+        await trello(`/cards/${card.id}/actions/comments`, { method: "POST", params: { text:
+          `⚠️ Publicação parcial. Instagram: publicado (${permalink}). ${r.linkedin} — tentativa ${tent}/${MAX_TENTATIVAS_CANAL}. ` +
+          (esgotou ? "Card movido para Erro. Ao devolvê-lo para Agendado, só o LinkedIn é refeito (o Instagram não é repostado)."
+                   : "O card continua em Agendado e a próxima rodada refaz só o LinkedIn.") } });
+        console.log(`PARCIAL: "${n}" -> ${permalink} | ${r.linkedin} (${tent}/${MAX_TENTATIVAS_CANAL})`);
+        continue;
+      }
       await trello(`/cards/${card.id}`, { method: "PUT", params: { idList: LISTS.publicado } });
-      await trello(`/cards/${card.id}/actions/comments`, { method: "POST", params: { text: `✅ Publicado automaticamente: ${permalink}${mediaIds.linkedin ? `
-${mediaIds.linkedin}` : ""}` } });
-      console.log(`OK: "${n}" -> ${permalink}${mediaIds.linkedin ? ` | ${mediaIds.linkedin}` : ""}`);
+      await trello(`/cards/${card.id}/actions/comments`, { method: "POST", params: { text: `✅ Publicado automaticamente: ${permalink}${r.linkedin ? `
+${r.linkedin}` : ""}` } });
+      console.log(`OK: "${n}" -> ${permalink}${r.linkedin ? ` | ${r.linkedin}` : ""}`);
     } catch (e) {
       await trello(`/cards/${card.id}`, { method: "PUT", params: { idList: LISTS.erro } }).catch(() => {});
       await trello(`/cards/${card.id}/actions/comments`, { method: "POST", params: { text: `❌ Falha ao publicar: ${e.message}` } }).catch(() => {});
@@ -261,7 +329,9 @@ ${mediaIds.linkedin}` : ""}` } });
   }
 }
 
-run(process.argv.includes("--dry-run")).catch((e) => {
-  console.error("FATAL:", e.message);
-  process.exit(1);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  run(process.argv.includes("--dry-run")).catch((e) => {
+    console.error("FATAL:", e.message);
+    process.exit(1);
+  });
+}
