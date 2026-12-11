@@ -10,7 +10,7 @@ import { mkdtemp, rm, readFile, writeFile, copyFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { login, produceArts } from "./art_runner.mjs";
-import { comemorativaDoCartao } from "./calendario_regras.mjs";
+import { comemorativaDoCartao, saudacaoInstitucional } from "./calendario_regras.mjs";
 
 // O banco local são 146 MB de PNG na máquina do Alan; o repositório que o cron usa não
 // tem nem o módulo nem as imagens. Import estático derrubava a rotina inteira lá com
@@ -222,12 +222,29 @@ function planoDoDia(paginasRestantes, estado) {
   return { permitido: Math.min(porRitmo, porCota), porRitmo, porCota, diasRestantes, hoje };
 }
 
+// "DD/MM · ..." → true se a data já passou (horário de Brasília). Mês muito atrás do atual
+// é a virada do ano (cards de janeiro montados em dezembro), igual ao agendar.mjs.
+export function dataVencida(nome, agora = new Date()) {
+  const m = /^(\d{2})\/(\d{2})/.exec(nome || "");
+  if (!m) return false;
+  const [dia, mes] = [Number(m[1]), Number(m[2])];
+  const hojeBrt = new Date(agora.getTime() - 3 * 3600e3);
+  const mesAtual = hojeBrt.getUTCMonth() + 1;
+  const ano = hojeBrt.getUTCFullYear() + (mes < mesAtual - 6 ? 1 : 0);
+  const hoje = Date.UTC(hojeBrt.getUTCFullYear(), hojeBrt.getUTCMonth(), hojeBrt.getUTCDate());
+  return Date.UTC(ano, mes - 1, dia) < hoje;
+}
+
 async function run(listId = LIST_RASCUNHO, { dryRun = false, refazer = false, refazerReels = false, local = false } = {}) {
   // Footage já usado nesta rodada, para dois reels do mesmo mês não saírem com o mesmo plano.
   const footageUsado = [];
   // Mesma ideia para as fotos das artes.
   const fotosUsadas = [];
-  const cards = await trello(`/lists/${listId}/cards`, { fields: "name,desc,due", attachments: "true", attachment_fields: "name,isUpload" });
+  // Só cards de hoje em diante. Em 17-18/11/2026 a rotina parou tentando gerar arte para
+  // cards de outubro esquecidos em Rascunho; peça com data vencida não recebe arte.
+  const todos = await trello(`/lists/${listId}/cards`, { fields: "name,desc,due", attachments: "true", attachment_fields: "name,isUpload" });
+  const cards = todos.filter((c) => !dataVencida(c.name));
+  if (todos.length !== cards.length) console.log(`${todos.length - cards.length} card(s) com data vencida ignorados.`);
   console.log(`${cards.length} card(s) em Rascunho.${dryRun ? "  [DRY-RUN: nada é gerado, nenhum crédito gasto]" : ""}${refazer ? "  [REFAZER: substitui a arte existente]" : ""}`);
   const summary = [];
   let temaConferido = false, interrompido = null;
@@ -286,6 +303,18 @@ async function run(listId = LIST_RASCUNHO, { dryRun = false, refazer = false, re
       }
       card.comemorativa = true;
       card.dataPublicacao = pauta.data.split("-").reverse().join("/");
+    } else if (/^\[ESPECIAL\] /m.test(card.desc || "") && /^\[ACERVO\] dispensado/m.test(card.desc || "")) {
+      // Saudação institucional da planilha de datas especiais: mesmo caminho das
+      // comemorativas — texto institucional íntegro e arte auditada pelo Cockpit (não --local).
+      const esp = /^\[ESPECIAL\] (\d{4})-(\d\d)-(\d\d) \| (.+?) \| /m.exec(card.desc);
+      const texto = esp && saudacaoInstitucional(esp[4]);
+      if (!texto || local || legendaDoCard(card.desc) !== texto.legenda.trim() || card.name !== `${esp[3]}/${esp[2]} · Estático · ${texto.tema}`) {
+        summary.push("BLOQUEADO " + card.name + " — saudação exige texto institucional íntegro e auditoria do Cockpit (rodar sem --local).");
+        process.exitCode = 1;
+        continue;
+      }
+      card.comemorativa = true;
+      card.dataPublicacao = `${esp[3]}/${esp[2]}/${esp[1]}`;
     } else if (/Pauta gerada automaticamente|^\[ACERVO\]/im.test(card.desc || "")) {
       try {
         const proof = card.desc.match(/^\[ACERVO\] (BIB_\d+) \| A99 ([a-f0-9]{64})$/m);

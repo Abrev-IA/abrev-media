@@ -37,6 +37,17 @@ import { uploadMedia } from "./media_host.mjs";
 const T = "https://api.trello.com/1";
 const LIST_RASCUNHO = process.env.TRELLO_LIST_RASCUNHO || "6ad43ed930b50a2b6519bdf7";
 const CACHE = new URL(".aprovacao_midia.json", import.meta.url);
+
+// Manual de Marketing (09/12/2026): o e-mail do dia 20 é INFORMATIVO. Alteração se faz no
+// Cockpit (Revisar/Substituir no calendário), não por resposta de e-mail. O botão abre o
+// calendário no mês certo; o formato do link é combinado com o Cockpit e pode ser trocado
+// por COCKPIT_CALENDARIO_URL (com {ano} e {mes}).
+function linkCalendario(mes, ano) {
+  const mm = String(mes).padStart(2, "0");
+  const modelo = process.env.COCKPIT_CALENDARIO_URL
+    || (process.env.COCKPIT_BASE || "https://abrev-cockpit.administradorabrev.workers.dev") + "/?secao=calendario&mes={ano}-{mes}";
+  return modelo.replace("{ano}", ano).replace("{mes}", mm);
+}
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho",
   "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
@@ -175,9 +186,11 @@ function montarHtml(pautas, mes, ano) {
       <div style="font:bold 30px/1.15 Arial,sans-serif;color:#ffffff;padding-top:14px">Cronograma de ${esc(nome)}/${ano}</div>
       <div style="font:16px/1.5 Arial,sans-serif;color:#c3cfd8;padding-top:12px">
         ${pautas.length} publica&ccedil;${pautas.length === 1 ? "&atilde;o" : "&otilde;es"} &middot; ${comArte} com arte pronta${artigos ? ` &middot; ${artigos} newsletter${artigos > 1 ? "s" : ""} (texto, sem arte)` : ""}.<br>
-        <b style="color:#ffffff">N&atilde;o &eacute; preciso responder para aprovar.</b> Sem manifesta&ccedil;&atilde;o at&eacute; o dia ${PRAZO_OBJECAO_DIA}, o cronograma est&aacute; aprovado e cada pe&ccedil;a vai ao ar no dia e no hor&aacute;rio.<br>
-        Discorda de alguma? Responda este e-mail dizendo qual &mdash; ela fica segurada at&eacute; ser ajustada.
+        <b style="color:#ffffff">N&atilde;o &eacute; preciso aprovar nem responder.</b> As pe&ccedil;as auditadas v&atilde;o ao ar nas datas e hor&aacute;rios previstos.<br>
+        Para alterar uma publica&ccedil;&atilde;o, abra o calend&aacute;rio, localize-a pela data e escolha <b style="color:#ffffff">Revisar</b> ou <b style="color:#ffffff">Substituir</b>. S&oacute; ela fica suspensa at&eacute; a nova vers&atilde;o ser aprovada.<br>
+        <span style="color:#9fb0bd">Respostas a este e-mail n&atilde;o alteram a programa&ccedil;&atilde;o.</span>
       </div>
+      <div style="padding-top:20px"><a href="${esc(linkCalendario(mes, ano))}" style="display:inline-block;background:#36b7c6;color:#15293a;font:bold 15px Arial,sans-serif;text-decoration:none;padding:12px 22px;border-radius:8px">Abrir calend&aacute;rio de ${esc(nome)}</a></div>
     </td></tr>
     <tr><td style="padding:30px 32px 6px">
       <table width="100%" cellpadding="0" cellspacing="0">${blocos}</table>
@@ -326,7 +339,7 @@ async function run({ enviarAgora, semMidia, mes, ano }) {
 
   const destinos = await enviar({
     para, copia,
-    assunto: `ABREV · cronograma de ${MESES[mes - 1]}/${ano} — aprovado se não houver objeção até ${PRAZO_OBJECAO_DIA}/${String(new Date().getMonth() + 1).padStart(2, "0")}`,
+    assunto: `ABREV · programação de ${MESES[mes - 1]}/${ano} — peças e legendas do mês`,
     html,
   });
   console.log(`enviado para: ${destinos.join(", ")}`);
