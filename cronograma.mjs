@@ -180,7 +180,7 @@ export function montarSlots(ano, mes, especiais) {
 // 2) EDITORIAL
 // ---------------------------------------------------------------------------
 
-async function editorialOficial(slots, ano, mes) {
+async function editorialOficial(slots, ano, mes, pendentes = []) {
   if (!slots.length) return [];
   const cookie = await login();
   const base = process.env.COCKPIT_BASE || "https://abrev-cockpit.administradorabrev.workers.dev";
@@ -192,8 +192,22 @@ async function editorialOficial(slots, ano, mes) {
     });
     const data = await response.json().catch(()=>({error:"O cockpit interrompeu o parecer (HTTP "+response.status+")."}));
     const dispensa = !!slots[index].especial?.dispensaLastro;
-    if (!response.ok || !Array.isArray(data.pecas) || data.pecas.some(p=>(!dispensa&&!/^BIB_\d+$/.test(p.bib))||!/^[a-f0-9]{64}$/.test(p.prova)))
-      throw Error(data.error || "Pauta sem parecer A99 e nota oficial.");
+    if (!response.ok || !Array.isArray(data.pecas) || data.pecas.some(p=>(!dispensa&&!/^BIB_\d+$/.test(p.bib))||!/^[a-f0-9]{64}$/.test(p.prova))) {
+      // Manual de Marketing: sem lastro ou sem aprovação, a PEÇA fica pendente — o mês segue.
+      // Antes, uma pauta reprovada abortava o mês inteiro (prévia de janeiro, 10/12/2026).
+      pendentes.push({ slot: slots[index], motivo: String(data.error || "Pauta sem parecer A99 e nota oficial.").slice(0, 400) });
+      console.log(`Pauta de ${slots[index].dia}/${mes} PENDENTE: ${String(data.error || "sem parecer A99").slice(0, 160)}`);
+      continue;
+    }
+    // Trava de repetição (Manual: trocar título ou formato não basta). Enquanto a rota do
+    // Cockpit não aplica o histórico, tema igual ou quase igual a outro do mês = pendente.
+    // Na prévia de janeiro (10/12/2026) 9 de 10 pautas saíram com o mesmo tema e documento.
+    const repetida = data.pecas.find((p) => pecas.some((q) => temaParecido(p.tema, q.tema)));
+    if (repetida) {
+      pendentes.push({ slot: slots[index], motivo: `tema repetido no mês: "${repetida.tema}"` });
+      console.log(`Pauta de ${slots[index].dia}/${mes} PENDENTE: tema repetido ("${repetida.tema}")`);
+      continue;
+    }
     pecas.push(...data.pecas);
     for (const item of data.pecas) console.log(`Pauta de ${item.dia}/${mes} aprovada pelo A99 · ${item.bib} · ${item.prova}`);
   }
@@ -209,6 +223,18 @@ function paraEditorial(slot) {
   return { ...base, gancho: especial.campanha + " — pauta sugestiva: " + especial.pautaSugestiva,
     campanha: especial.campanha, pautaSugestiva: especial.pautaSugestiva, acao: especial.acao,
     observacao: especial.observacao, dispensaLastro: !!especial.dispensaLastro, hora: especial.hora };
+}
+
+const PALAVRAS_VAZIAS = new Set("a o as os de da do das dos e em no na nos nas para por com que um uma ao à".split(" "));
+function palavras(t) {
+  return new Set(String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter((w) => w.length > 2 && !PALAVRAS_VAZIAS.has(w)).map((w) => w.replace(/s$/, "")));
+}
+export function temaParecido(a, b) {
+  const A = palavras(a), B = palavras(b);
+  if (!A.size || !B.size) return false;
+  const comum = [...A].filter((w) => B.has(w)).length;
+  return comum / Math.min(A.size, B.size) >= 0.6;
 }
 
 function tauth() {
@@ -314,7 +340,10 @@ async function run({ dryRun, refazer, modelo, plano, dias, mes, ano }) {
   }
 
   const saudacao = (slot) => !!slot.especial?.dispensaLastro;
-  const pecas = await editorialOficial(slots.filter(slot => !slot.comemorativa && !saudacao(slot)), ano, mes);
+  const pendentes = [];
+  const pecas = await editorialOficial(slots.filter(slot => !slot.comemorativa && !saudacao(slot)), ano, mes, pendentes);
+  // Peça pendente sai do lote; as demais seguem. Ela volta depois com --dias=<dia>.
+  slots = slots.filter((s) => !pendentes.some((p) => p.slot.dia === s.dia));
   for (const slot of slots) if (slot.comemorativa) pecas.push(slot.comemorativa);
   for (const slot of slots.filter(saudacao)) {
     const texto = saudacaoInstitucional(slot.especial.campanha);
@@ -379,6 +408,11 @@ async function run({ dryRun, refazer, modelo, plano, dias, mes, ano }) {
 
   }
 
+  if (pendentes.length) {
+    console.log(`\n${pendentes.length} peça(s) PENDENTE(S) — sem aprovação do A99 ou sem lastro. Refazer depois com --dias=${pendentes.map((p) => p.slot.dia).join(",")}:`);
+    for (const p of pendentes) console.log(`  ${dd(p.slot.dia)}/${dd(mes)} · ${p.slot.formato} — ${p.motivo}`);
+    process.exitCode = 1; // a execução fica vermelha no GitHub: alguém precisa olhar
+  }
   console.log(dryRun
     ? `\n[DRY-RUN] ${slots.reduce((total, slot) => total + (slot.comemorativa || slot.especial?.acao === "extra" || slot.especial?.dispensaLastro ? 1 : 2), 0)} cartão(ões) seriam criados. Nada foi escrito no Trello.`
     : `\n${criados} cartão(ões) criados em Rascunho.`);
