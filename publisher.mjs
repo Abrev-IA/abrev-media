@@ -193,6 +193,18 @@ async function gravarCanal(card, canal, estado, detalhe) {
   card.desc = desc;
 }
 
+// B1 (Cockpit, 12/12/2026): quando uma peça é substituída, a versão nova entra no MESMO card
+// e os anexos antigos ficam listados em "[SUBSTITUIDA] id,id" no desc. Eles nunca vão ao ar.
+export function anexosSubstituidos(desc) {
+  const ids = new Set();
+  for (const m of String(desc || "").matchAll(/^\[SUBSTITUIDA\] ([a-f0-9,]+)\s*$/gim)) m[1].split(",").filter(Boolean).forEach((i) => ids.add(i));
+  return ids;
+}
+export function midiaVigente(card, ehMidia) {
+  const fora = anexosSubstituidos(card.desc);
+  return (card.attachments || []).filter((a) => a.isUpload && ehMidia(a) && !fora.has(a.id));
+}
+
 function isStoryCard(card) {
   return /·\s*stories\s*·/i.test(card.name || "");
 }
@@ -207,8 +219,7 @@ function cockpitSchedule(card) {
 
 async function publishCard(card) {
   const hashes = cockpitSchedule(card);
-  const media = (card.attachments || [])
-    .filter((a) => a.isUpload && (isVideo(a) || isImage(a)))
+  const media = midiaVigente(card, (a) => isVideo(a) || isImage(a))
     .sort((a, b) => hashes ? String(a.name).localeCompare(String(b.name)) : (a.pos || 0) - (b.pos || 0));
   if (!media.length) throw new Error("card sem anexo de mídia");
   if (hashes && (hashes.length !== media.length || media.some((attachment,index) =>
@@ -294,7 +305,7 @@ export async function run(dry) {
 
   for (const card of due) {
     const n = card.name || card.id;
-    const media = (card.attachments || []).filter((a) => a.isUpload && (isVideo(a) || isImage(a)));
+    const media = midiaVigente(card, (a) => isVideo(a) || isImage(a));
     const fmt = isStoryCard(card)
       ? `story x${media.length}`
       : media.some(isVideo) ? (media.length > 1 ? "reel com capa" : "reel")

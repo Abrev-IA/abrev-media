@@ -43,3 +43,14 @@ test("canais por tipo de card", () => {
   assert.deepEqual(canaisDoCard({ story: false, temImagem: false, agendamentoCockpit: false }), ["instagram"]);
   assert.deepEqual(canaisDoCard({ story: false, temImagem: true, agendamentoCockpit: true }), ["instagram"]);
 });
+
+// B1 (12/12/2026): anexos listados em [SUBSTITUIDA] nunca vão ao ar.
+import { midiaVigente, anexosSubstituidos } from "./publisher.mjs";
+test("anexos substituídos ficam fora da publicação", () => {
+  const velho = "a".repeat(24), novo = "b".repeat(24);
+  const card = { desc: `Legenda\n\n[SUBSTITUICAO] concluida run_1 2026-12-14\n[SUBSTITUIDA] ${velho}`, attachments: [
+    { id: velho, isUpload: true, name: "01-abrev.png" }, { id: novo, isUpload: true, name: "01-abrev.png" }, { id: "c".repeat(24), isUpload: false } ] };
+  assert.deepEqual([...anexosSubstituidos(card.desc)], [velho]);
+  assert.deepEqual(midiaVigente(card, () => true).map((a) => a.id), [novo]);
+  assert.equal(midiaVigente({ desc: "x", attachments: card.attachments }, () => true).length, 2);
+});
