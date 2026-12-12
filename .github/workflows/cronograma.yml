@@ -24,6 +24,10 @@ on:
         description: "Só mostrar o plano, sem criar cartão"
         type: boolean
         default: true
+      dias:
+        description: "Refazer só estes dias (ex.: 12,19,22,28). Vazio = mês inteiro"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -46,7 +50,7 @@ jobs:
       - name: Testar a programação dos feriados comemorativos
         run: node --test cronograma-comemorativas.test.mjs
       - name: Montar a pauta do mês seguinte
-        run: node cronograma.mjs ${{ github.event_name == 'push' && '--plano' || (github.event_name == 'workflow_dispatch' && inputs.previa) && '--dry-run' || '' }}
+        run: node cronograma.mjs ${{ github.event_name == 'push' && '--plano' || (github.event_name == 'workflow_dispatch' && inputs.previa) && '--dry-run' || '' }} ${{ github.event_name == 'workflow_dispatch' && inputs.dias != '' && format('--dias={0}', inputs.dias) || '' }}
         env:
           TRELLO_KEY: ${{ secrets.TRELLO_KEY }}
           TRELLO_TOKEN: ${{ secrets.TRELLO_TOKEN }}
