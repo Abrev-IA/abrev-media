@@ -196,7 +196,14 @@ async function editorialOficial(slots, ano, mes, pendentes = [], jaNoMes = []) {
     let aceita = null, ultimoMotivo = "";
     for (let tentativa = 1; tentativa <= TENTATIVAS && !aceita; tentativa += 1) {
       const slot = paraEditorial(slots[index]);
-      if (recusados.length) slot.gancho = [slot.gancho, "Pauta para o varejo BRASILEIRO, com dado recente. Não repita nem reformule: " + recusados.map((r) => `"${r.tema}" (${r.motivo})`).join("; ")].filter(Boolean).join(" — ");
+      if (recusados.length) {
+        // Acervo com pouco material nacional: se o documento for de outro país, a pauta vira
+        // comparação explícita com o Brasil (o tema precisa citar o varejo brasileiro).
+        const ponte = recusados.some((r) => /estrangeiro/.test(r.motivo))
+          ? " Se o documento disponível for de outro país, faça a pauta como lição para o varejo brasileiro: o tema deve citar o Brasil e dizer o que o varejo brasileiro aprende com aquele dado."
+          : "";
+        slot.gancho = [slot.gancho, "Pauta para o varejo BRASILEIRO, com dado recente." + ponte + " Não repita nem reformule: " + recusados.map((r) => `"${r.tema}" (${r.motivo})`).join("; ")].filter(Boolean).join(" — ");
+      }
       const response = await fetch(new URL("/api/editorial/monthly",base), {
         method:"POST", headers:{cookie,"content-type":"application/json"},
         body:JSON.stringify({slots:[slot],ano,mes,anteriores:[...jaNoMes, ...pecas.map(p=>p.tema), ...recusados.map((r)=>r.tema)]})
