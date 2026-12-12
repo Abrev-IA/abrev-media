@@ -1,0 +1,220 @@
+{
+  "fonte": {
+    "planilha": "Registro Mestre de Publicações — ABREV",
+    "fileId": "17irBwxfIIxK-wtrrhf8COe2DVlTTCbdKymIHRlrL7Mc",
+    "retrato": "2026-12-12",
+    "nota": "Retrato até a esteira ler a planilha direto (E24/E26). Stories de apoio e datas comemorativas ficam de fora."
+  },
+  "temas": [
+    {
+      "data": "2026-09-29",
+      "canal": "LinkedIn",
+      "situacao": "publicado",
+      "tema": "Quanto do faturamento volta pela porta dos fundos (12% devolvidos, R$ 59 bi; ABREV no Estadão)"
+    },
+    {
+      "data": "2026-09-30",
+      "canal": "LinkedIn",
+      "situacao": "publicado",
+      "tema": "ABREV no E-commerce Brasil: 12% devolvidos, R$ 59 bi; motivos das devoluções (Aftersale)"
+    },
+    {
+      "data": "2026-10-02",
+      "canal": "LinkedIn",
+      "situacao": "publicado",
+      "tema": "Apresentação da primeira diretoria da ABREV"
+    },
+    {
+      "data": "2026-10-05",
+      "canal": "LinkedIn",
+      "situacao": "publicado",
+      "tema": "1º jantar ABREV: confiança no consumo online (Pedro Chiamulera)"
+    },
+    {
+      "data": "2026-10-06",
+      "canal": "LinkedIn",
+      "situacao": "publicado",
+      "tema": "Patrick Rocha (ImLog) no Conselho Consultivo"
+    },
+    {
+      "data": "2026-10-07",
+      "canal": "LinkedIn",
+      "situacao": "publicado",
+      "tema": "Fernando Boscolo (Privalia) no Conselho Consultivo"
+    },
+    {
+      "data": "2026-10-08",
+      "canal": "LinkedIn",
+      "situacao": "publicado",
+      "tema": "Reputação Reversa e comércio agêntico (estudo de Ângelo Vicente)"
+    },
+    {
+      "data": "2026-10-09",
+      "canal": "LinkedIn",
+      "situacao": "publicado",
+      "tema": "Vídeo do primeiro jantar ABREV; anúncio da 2ª rodada"
+    },
+    {
+      "data": "2026-10-13",
+      "canal": "LinkedIn",
+      "situacao": "publicado",
+      "tema": "Três perspectivas sobre recuperar valor no retorno (Chammas, Berti, Bueno Ferreira)"
+    },
+    {
+      "data": "2026-10-14",
+      "canal": "LinkedIn",
+      "situacao": "publicado",
+      "tema": "Série em vídeo, ep. 1: o que a reversa exige de nós agora"
+    },
+    {
+      "data": "2026-10-15",
+      "canal": "LinkedIn",
+      "situacao": "publicado",
+      "tema": "Confiança para comprar depende da devolução (Herszenhorn, Tortorello, Pessin)"
+    },
+    {
+      "data": "2026-10-16",
+      "canal": "LinkedIn",
+      "situacao": "publicado",
+      "tema": "Série, ep. 2: reversa no planejamento do e-commerce"
+    },
+    {
+      "data": "2026-10-19",
+      "canal": "LinkedIn",
+      "situacao": "publicado",
+      "tema": "Dificultar a devolução custa o cliente (Tauil, Guimarães, Pati)"
+    },
+    {
+      "data": "2026-10-20",
+      "canal": "LinkedIn",
+      "situacao": "publicado",
+      "tema": "Série, ep. 3: quem responde pela reversa de ponta a ponta"
+    },
+    {
+      "data": "2026-10-22",
+      "canal": "LinkedIn",
+      "situacao": "publicado",
+      "tema": "Série, ep. 4: conexão entre setores"
+    },
+    {
+      "data": "2026-10-26",
+      "canal": "LinkedIn",
+      "situacao": "publicado",
+      "tema": "Série, ep. 5: o que construir juntos (convite a colaborar)"
+    },
+    {
+      "data": "2026-10-26",
+      "canal": "LinkedIn",
+      "situacao": "publicado",
+      "tema": "Encontro ABREV: o varejo reunido para falar de reversa"
+    },
+    {
+      "data": "2026-10-28",
+      "canal": "LinkedIn",
+      "situacao": "publicado",
+      "tema": "DC-e substitui a declaração de conteúdo manual nas devoluções"
+    },
+    {
+      "data": "2026-11-03",
+      "canal": "LinkedIn",
+      "situacao": "publicado",
+      "tema": "Novembro é o mês da reversa: roteiro de preparação para a Black Friday"
+    },
+    {
+      "data": "2026-11-05",
+      "canal": "LinkedIn",
+      "situacao": "publicado",
+      "tema": "O custo invisível das devoluções"
+    },
+    {
+      "data": "2026-11-10",
+      "canal": "LinkedIn",
+      "situacao": "publicado",
+      "tema": "5 sinais de que sua reversa não aguenta o pico"
+    },
+    {
+      "data": "2026-11-11",
+      "canal": "LinkedIn",
+      "situacao": "publicado",
+      "tema": "UE proíbe destruir têxteis invendidos e devolvidos (ESPR); PL 478/2020 no Brasil"
+    },
+    {
+      "data": "2026-11-12",
+      "canal": "LinkedIn",
+      "situacao": "publicado",
+      "tema": "Da devolução ao destino: rastreabilidade e critérios"
+    },
+    {
+      "data": "2026-11-13",
+      "canal": "LinkedIn",
+      "situacao": "publicado",
+      "tema": "Newsletter #1: a reversa entra no planejamento do pico"
+    },
+    {
+      "data": "2026-11-17",
+      "canal": "LinkedIn",
+      "situacao": "publicado",
+      "tema": "Checklist Black Friday da reversa"
+    },
+    {
+      "data": "2026-11-25",
+      "canal": "Instagram e LinkedIn",
+      "situacao": "publicado",
+      "tema": "Quem somos: a ABREV"
+    },
+    {
+      "data": "2026-12-02",
+      "canal": "Instagram e LinkedIn",
+      "situacao": "publicado",
+      "tema": "Dezembro vende e devolve ao mesmo tempo"
+    },
+    {
+      "data": "2026-12-03",
+      "canal": "Instagram e LinkedIn",
+      "situacao": "publicado",
+      "tema": "O prazo de troca começa na venda"
+    },
+    {
+      "data": "2026-12-08",
+      "canal": "Instagram e LinkedIn",
+      "situacao": "publicado",
+      "tema": "O estoque que volta também é estoque"
+    },
+    {
+      "data": "2026-12-10",
+      "canal": "Instagram e LinkedIn",
+      "situacao": "publicado",
+      "tema": "A embalagem decide a viagem de volta"
+    },
+    {
+      "data": "2026-12-15",
+      "canal": "Instagram e LinkedIn",
+      "situacao": "agendado",
+      "tema": "Os últimos dias de prazo são os mais caros"
+    },
+    {
+      "data": "2026-12-16",
+      "canal": "Instagram e LinkedIn",
+      "situacao": "agendado",
+      "tema": "ReTuna: Varejo Circular"
+    },
+    {
+      "data": "2026-12-17",
+      "canal": "Instagram e LinkedIn",
+      "situacao": "agendado",
+      "tema": "O pós-venda que o cliente lembra"
+    },
+    {
+      "data": "2026-12-22",
+      "canal": "Instagram e LinkedIn",
+      "situacao": "agendado",
+      "tema": "Depois do presente vem a troca"
+    },
+    {
+      "data": "2026-12-29",
+      "canal": "Instagram e LinkedIn",
+      "situacao": "agendado",
+      "tema": "A onda de trocas começou"
+    }
+  ]
+}

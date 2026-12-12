@@ -31,6 +31,7 @@
 import { datasMoveis, FERIADOS_FIXOS, mmdd, publicacaoComemorativa, especiaisDoMes, ESPECIAIS, saudacaoInstitucional } from "./calendario_regras.mjs";
 import { login } from "./art_runner.mjs";
 import { writeFile, mkdir } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -208,6 +209,15 @@ async function editorialOficial(slots, ano, mes, pendentes = []) {
       console.log(`Pauta de ${slots[index].dia}/${mes} PENDENTE: tema repetido ("${repetida.tema}")`);
       continue;
     }
+    // Histórico editorial (E26): tema igual ou quase igual a algo já publicado ou agendado
+    // nos últimos meses também fica pendente. Fonte: Registro Mestre de Publicações.
+    const jaUsada = data.pecas.map((p) => [p, temaNoHistorico(p.tema)]).find(([, h]) => h);
+    if (jaUsada) {
+      const [p, h] = jaUsada;
+      pendentes.push({ slot: slots[index], motivo: `tema já usado em ${h.data} (${h.canal}): "${h.tema}" ~ "${p.tema}"` });
+      console.log(`Pauta de ${slots[index].dia}/${mes} PENDENTE: tema já usado em ${h.data} ("${h.tema}")`);
+      continue;
+    }
     pecas.push(...data.pecas);
     for (const item of data.pecas) console.log(`Pauta de ${item.dia}/${mes} aprovada pelo A99 · ${item.bib} · ${item.prova}`);
   }
@@ -230,6 +240,18 @@ function palavras(t) {
   return new Set(String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter((w) => w.length > 2 && !PALAVRAS_VAZIAS.has(w)).map((w) => w.replace(/s$/, "")));
 }
+// Retrato do Registro Mestre de Publicações (calendario/historico_publicacoes.json).
+// Até a esteira ter credencial Google (E24), o retrato é atualizado à mão a cada rodada.
+export const HISTORICO = (() => {
+  try {
+    return JSON.parse(readFileSync(new URL("./calendario/historico_publicacoes.json", import.meta.url), "utf8")).temas || [];
+  } catch { return []; }
+})();
+
+export function temaNoHistorico(tema, historico = HISTORICO) {
+  return historico.find((h) => temaParecido(tema, h.tema)) || null;
+}
+
 export function temaParecido(a, b) {
   const A = palavras(a), B = palavras(b);
   if (!A.size || !B.size) return false;
