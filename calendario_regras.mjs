@@ -130,6 +130,19 @@ export function comemorativaDoCartao(card) {
   return pauta;
 }
 
+// ADERÊNCIA AO VAREJO BRASILEIRO (regra do Alan, 12/12/2026: a esteira se corrige sozinha,
+// sem revisão humana de pauta). A A99 aprovou em jan/2027 temas sobre Reino Unido, EUA com
+// dados de 2018 e Panamá. Pauta sobre mercado estrangeiro só passa se fizer a ponte com o
+// Brasil no próprio tema; dado com ano a mais de 3 anos do mês da peça não passa.
+const ESTRANGEIROS = /\b(reino unido|inglaterra|europa|europeu|europeia|uni[aã]o europeia|estados unidos|eua|americano|norte-americano|china|chin[eê]s|[ií]ndia|indiano|jap[aã]o|panam[aá]|m[eé]xico|argentina|chile|col[oô]mbia|peru|canad[aá]|alemanha|fran[cç]a|espanha|portugal|it[aá]lia|su[eé]cia|austr[aá]lia|am[eé]rica latina|latino-americano)\b/i;
+const BRASIL = /\b(brasil|brasileir[oa]s?|nacional|aqui)\b/i;
+export function motivoSemAderencia(tema, ano) {
+  const t = String(tema || "");
+  if (ESTRANGEIROS.test(t) && !BRASIL.test(t)) return `tema sobre mercado estrangeiro sem ponte com o varejo brasileiro: "${t}"`;
+  for (const m of t.matchAll(/\b(19\d{2}|20\d{2})\b/g)) if (Number(ano) - Number(m[1]) > 3) return `dado antigo (${m[1]}) no tema: "${t}"`;
+  return null;
+}
+
 export const BRT_PARA_UTC = 3; // Brasília não tem horário de verão desde 2019
 
 // APROVAÇÃO TÁCITA (decisão do Alan, 22/11/2026): sem manifestação, a pauta está aprovada.

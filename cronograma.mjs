@@ -28,7 +28,7 @@
 //      node cronograma.mjs --modelo                    # só gera o JSON do mês p/ preencher
 //      node --env-file=.env cronograma.mjs --mes=12 --ano=2026
 
-import { datasMoveis, FERIADOS_FIXOS, mmdd, publicacaoComemorativa, especiaisDoMes, ESPECIAIS, saudacaoInstitucional } from "./calendario_regras.mjs";
+import { datasMoveis, FERIADOS_FIXOS, mmdd, publicacaoComemorativa, especiaisDoMes, ESPECIAIS, saudacaoInstitucional, motivoSemAderencia } from "./calendario_regras.mjs";
 import { login } from "./art_runner.mjs";
 import { writeFile, mkdir } from "node:fs/promises";
 import { readFileSync } from "node:fs";
@@ -207,6 +207,13 @@ async function editorialOficial(slots, ano, mes, pendentes = []) {
     if (repetida) {
       pendentes.push({ slot: slots[index], motivo: `tema repetido no mês: "${repetida.tema}"` });
       console.log(`Pauta de ${slots[index].dia}/${mes} PENDENTE: tema repetido ("${repetida.tema}")`);
+      continue;
+    }
+    // Aderência (regra do Alan, 12/12/2026): o fluxo se corrige sozinho, sem revisão de pauta.
+    const fora = data.pecas.map((p) => motivoSemAderencia(p.tema, ano)).find(Boolean);
+    if (fora) {
+      pendentes.push({ slot: slots[index], motivo: fora });
+      console.log(`Pauta de ${slots[index].dia}/${mes} PENDENTE: ${fora}`);
       continue;
     }
     // Histórico editorial (E26): tema igual ou quase igual a algo já publicado ou agendado
