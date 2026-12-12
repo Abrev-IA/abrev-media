@@ -134,7 +134,7 @@ export function comemorativaDoCartao(card) {
 // sem revisão humana de pauta). A A99 aprovou em jan/2027 temas sobre Reino Unido, EUA com
 // dados de 2018 e Panamá. Pauta sobre mercado estrangeiro só passa se fizer a ponte com o
 // Brasil no próprio tema; dado com ano a mais de 3 anos do mês da peça não passa.
-const ESTRANGEIROS = /\b(reino unido|inglaterra|europa|europeu|europeia|uniao europeia|estados unidos|eua|norte-americano|china|chines|india|indiano|japao|panama|mexico|argentina|chile|colombia|canada|alemanha|franca|espanha|portugal|italia|suecia|australia|america latina|latino-americano)\b/;
+const ESTRANGEIROS = /\b(reino unido|ingl[ae]\w*|britanic\w*|europ\w*|uniao europeia|estados unidos|eua|norte-american\w*|american[oa]s?|chin[ae]\w*|india|indian[oa]s?|japa\w*|panam\w*|mexic\w*|argentin\w*|chile|chilen\w*|colombi\w*|canad\w*|aleman\w*|alema[oe]s?|franca|frances\w*|espanh\w*|portugal|portugues[ae]s?|italia\w*|suec\w*|australi\w*|asia\w*|africa\w*|latino-american\w*|america latina|internaciona\w*|global|mundial|exterior|exporta\w*)\b/;
 const BRASIL = /\b(brasil|brasileir[oa]s?)\b/;
 const semAcento = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 export function motivoSemAderencia(tema, ano) {
