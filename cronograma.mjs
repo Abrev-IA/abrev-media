@@ -181,52 +181,56 @@ export function montarSlots(ano, mes, especiais) {
 // 2) EDITORIAL
 // ---------------------------------------------------------------------------
 
-async function editorialOficial(slots, ano, mes, pendentes = []) {
+async function editorialOficial(slots, ano, mes, pendentes = [], jaNoMes = []) {
   if (!slots.length) return [];
   const cookie = await login();
   const base = process.env.COCKPIT_BASE || "https://abrev-cockpit.administradorabrev.workers.dev";
   const pecas = [];
+  // AUTOCORREÇÃO (regra do Alan, 12/12/2026: ninguém revisa pauta). Pauta reprovada pelas
+  // travas locais (repetição no mês, histórico, aderência ao varejo brasileiro) volta ao
+  // Cockpit até 2 vezes, com o tema recusado em "anteriores" e um gancho dizendo o porquê.
+  // Só depois disso fica pendente.
+  const TENTATIVAS = 3;
   for (let index = 0; index < slots.length; index += 1) {
-    const response = await fetch(new URL("/api/editorial/monthly",base), {
-      method:"POST", headers:{cookie,"content-type":"application/json"},
-      body:JSON.stringify({slots:slots.slice(index,index+1).map(paraEditorial),ano,mes,anteriores:pecas.map(p=>p.tema)})
-    });
-    const data = await response.json().catch(()=>({error:"O cockpit interrompeu o parecer (HTTP "+response.status+")."}));
-    const dispensa = !!slots[index].especial?.dispensaLastro;
-    if (!response.ok || !Array.isArray(data.pecas) || data.pecas.some(p=>(!dispensa&&!/^BIB_\d+$/.test(p.bib))||!/^[a-f0-9]{64}$/.test(p.prova))) {
-      // Manual de Marketing: sem lastro ou sem aprovação, a PEÇA fica pendente — o mês segue.
-      // Antes, uma pauta reprovada abortava o mês inteiro (prévia de janeiro, 10/12/2026).
-      pendentes.push({ slot: slots[index], motivo: String(data.error || "Pauta sem parecer A99 e nota oficial.").slice(0, 400) });
-      console.log(`Pauta de ${slots[index].dia}/${mes} PENDENTE: ${String(data.error || "sem parecer A99").slice(0, 160)}`);
+    const recusados = [];
+    let aceita = null, ultimoMotivo = "";
+    for (let tentativa = 1; tentativa <= TENTATIVAS && !aceita; tentativa += 1) {
+      const slot = paraEditorial(slots[index]);
+      if (recusados.length) slot.gancho = [slot.gancho, "Pauta para o varejo BRASILEIRO, com dado recente. Não repita nem reformule: " + recusados.map((r) => `"${r.tema}" (${r.motivo})`).join("; ")].filter(Boolean).join(" — ");
+      const response = await fetch(new URL("/api/editorial/monthly",base), {
+        method:"POST", headers:{cookie,"content-type":"application/json"},
+        body:JSON.stringify({slots:[slot],ano,mes,anteriores:[...jaNoMes, ...pecas.map(p=>p.tema), ...recusados.map((r)=>r.tema)]})
+      });
+      const data = await response.json().catch(()=>({error:"O cockpit interrompeu o parecer (HTTP "+response.status+")."}));
+      const dispensa = !!slots[index].especial?.dispensaLastro;
+      if (!response.ok || !Array.isArray(data.pecas) || data.pecas.some(p=>(!dispensa&&!/^BIB_\d+$/.test(p.bib))||!/^[a-f0-9]{64}$/.test(p.prova))) {
+        // Sem lastro ou sem aprovação da A99: não adianta insistir aqui, a peça fica pendente.
+        ultimoMotivo = String(data.error || "Pauta sem parecer A99 e nota oficial.").slice(0, 400);
+        break;
+      }
+      // Travas locais. Trocar título ou formato não basta (Manual).
+      const motivo = (() => {
+        const repetida = data.pecas.find((p) => pecas.some((q) => temaParecido(p.tema, q.tema)) || jaNoMes.some((t) => temaParecido(p.tema, t)));
+        if (repetida) return [repetida.tema, "tema repetido no mês"];
+        for (const p of data.pecas) { const m = motivoSemAderencia(p.tema, ano); if (m) return [p.tema, m]; }
+        for (const p of data.pecas) { const h = temaNoHistorico(p.tema); if (h) return [p.tema, `tema já usado em ${h.data} (${h.canal}): "${h.tema}"`]; }
+        return null;
+      })();
+      if (motivo) {
+        recusados.push({ tema: motivo[0], motivo: motivo[1].split(":")[0] });
+        ultimoMotivo = motivo[1] === "tema repetido no mês" ? `tema repetido no mês: "${motivo[0]}"` : motivo[1];
+        console.log(`Pauta de ${slots[index].dia}/${mes} recusada (tentativa ${tentativa}/${TENTATIVAS}): ${ultimoMotivo.slice(0, 200)}`);
+        continue;
+      }
+      aceita = data.pecas;
+    }
+    if (!aceita) {
+      pendentes.push({ slot: slots[index], motivo: ultimoMotivo });
+      console.log(`Pauta de ${slots[index].dia}/${mes} PENDENTE: ${ultimoMotivo.slice(0, 200)}`);
       continue;
     }
-    // Trava de repetição (Manual: trocar título ou formato não basta). Enquanto a rota do
-    // Cockpit não aplica o histórico, tema igual ou quase igual a outro do mês = pendente.
-    // Na prévia de janeiro (10/12/2026) 9 de 10 pautas saíram com o mesmo tema e documento.
-    const repetida = data.pecas.find((p) => pecas.some((q) => temaParecido(p.tema, q.tema)));
-    if (repetida) {
-      pendentes.push({ slot: slots[index], motivo: `tema repetido no mês: "${repetida.tema}"` });
-      console.log(`Pauta de ${slots[index].dia}/${mes} PENDENTE: tema repetido ("${repetida.tema}")`);
-      continue;
-    }
-    // Aderência (regra do Alan, 12/12/2026): o fluxo se corrige sozinho, sem revisão de pauta.
-    const fora = data.pecas.map((p) => motivoSemAderencia(p.tema, ano)).find(Boolean);
-    if (fora) {
-      pendentes.push({ slot: slots[index], motivo: fora });
-      console.log(`Pauta de ${slots[index].dia}/${mes} PENDENTE: ${fora}`);
-      continue;
-    }
-    // Histórico editorial (E26): tema igual ou quase igual a algo já publicado ou agendado
-    // nos últimos meses também fica pendente. Fonte: Registro Mestre de Publicações.
-    const jaUsada = data.pecas.map((p) => [p, temaNoHistorico(p.tema)]).find(([, h]) => h);
-    if (jaUsada) {
-      const [p, h] = jaUsada;
-      pendentes.push({ slot: slots[index], motivo: `tema já usado em ${h.data} (${h.canal}): "${h.tema}" ~ "${p.tema}"` });
-      console.log(`Pauta de ${slots[index].dia}/${mes} PENDENTE: tema já usado em ${h.data} ("${h.tema}")`);
-      continue;
-    }
-    pecas.push(...data.pecas);
-    for (const item of data.pecas) console.log(`Pauta de ${item.dia}/${mes} aprovada pelo A99 · ${item.bib} · ${item.prova}`);
+    pecas.push(...aceita);
+    for (const item of aceita) console.log(`Pauta de ${item.dia}/${mes} aprovada pelo A99 · ${item.bib} · ${item.prova}`);
   }
   return pecas;
 }
@@ -309,6 +313,7 @@ async function criarCartao(nome, desc) {
 // ---------------------------------------------------------------------------
 
 async function run({ dryRun, refazer, modelo, plano, dias, mes, ano }) {
+  let jaNoMes = [];
   let { slots, perdidos } = montarSlots(ano, mes);
   if (dias?.length) {
     slots = slots.filter((s) => dias.includes(s.dia));
@@ -321,6 +326,8 @@ async function run({ dryRun, refazer, modelo, plano, dias, mes, ano }) {
       return !ja;
     });
     if (!slots.length) { console.log("Nada a criar."); return; }
+    // Refazendo dias soltos: os temas já montados no mês também contam como repetição.
+    jaNoMes = existentes.filter((c) => new RegExp(`^\\d{2}/${dd(mes)} · (?!Stories|Comemorativo)`).test(c.name)).map((c) => c.name.split(" · ").slice(2).join(" · "));
     refazer = true; // os dias pedidos não passam pelo filtro "mês já montado"
   }
   console.log(`${MESES[mes - 1]}/${ano}: ${slots.length} slot(s) no calendário.`);
@@ -370,7 +377,7 @@ async function run({ dryRun, refazer, modelo, plano, dias, mes, ano }) {
 
   const saudacao = (slot) => !!slot.especial?.dispensaLastro;
   const pendentes = [];
-  const pecas = await editorialOficial(slots.filter(slot => !slot.comemorativa && !saudacao(slot)), ano, mes, pendentes);
+  const pecas = await editorialOficial(slots.filter(slot => !slot.comemorativa && !saudacao(slot)), ano, mes, pendentes, jaNoMes);
   // Peça pendente sai do lote; as demais seguem. Ela volta depois com --dias=<dia>.
   slots = slots.filter((s) => !pendentes.some((p) => p.slot.dia === s.dia));
   for (const slot of slots) if (slot.comemorativa) pecas.push(slot.comemorativa);

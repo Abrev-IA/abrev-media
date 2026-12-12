@@ -10,5 +10,6 @@ test("aderência: estrangeiro sem ponte com o Brasil e dado antigo ficam pendent
   assert.equal(motivoSemAderencia("O que o varejo brasileiro aprende com a reversa da Suécia", 2027), null);
   assert.equal(motivoSemAderencia("Quais fatores motivam o retorno BORIS no varejo omnichannel brasileiro?", 2027), null);
   assert.equal(motivoSemAderencia("Como a tecnologia pode reduzir o impacto ambiental das devoluções no varejo?", 2027), null);
+  assert.match(motivoSemAderencia("Como a Índia está estruturando a logística para pequenas exportadoras?", 2027), /estrangeiro/);
   assert.equal(motivoSemAderencia("Tendências da reversa para 2025", 2027), null);
 });

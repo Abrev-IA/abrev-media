@@ -134,11 +134,12 @@ export function comemorativaDoCartao(card) {
 // sem revisão humana de pauta). A A99 aprovou em jan/2027 temas sobre Reino Unido, EUA com
 // dados de 2018 e Panamá. Pauta sobre mercado estrangeiro só passa se fizer a ponte com o
 // Brasil no próprio tema; dado com ano a mais de 3 anos do mês da peça não passa.
-const ESTRANGEIROS = /\b(reino unido|inglaterra|europa|europeu|europeia|uni[aã]o europeia|estados unidos|eua|americano|norte-americano|china|chin[eê]s|[ií]ndia|indiano|jap[aã]o|panam[aá]|m[eé]xico|argentina|chile|col[oô]mbia|peru|canad[aá]|alemanha|fran[cç]a|espanha|portugal|it[aá]lia|su[eé]cia|austr[aá]lia|am[eé]rica latina|latino-americano)\b/i;
-const BRASIL = /\b(brasil|brasileir[oa]s?|nacional|aqui)\b/i;
+const ESTRANGEIROS = /\b(reino unido|inglaterra|europa|europeu|europeia|uniao europeia|estados unidos|eua|norte-americano|china|chines|india|indiano|japao|panama|mexico|argentina|chile|colombia|canada|alemanha|franca|espanha|portugal|italia|suecia|australia|america latina|latino-americano)\b/;
+const BRASIL = /\b(brasil|brasileir[oa]s?)\b/;
+const semAcento = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 export function motivoSemAderencia(tema, ano) {
-  const t = String(tema || "");
-  if (ESTRANGEIROS.test(t) && !BRASIL.test(t)) return `tema sobre mercado estrangeiro sem ponte com o varejo brasileiro: "${t}"`;
+  const t = String(tema || ""), n = semAcento(t);
+  if (ESTRANGEIROS.test(n) && !BRASIL.test(n)) return `tema sobre mercado estrangeiro sem ponte com o varejo brasileiro: "${t}"`;
   for (const m of t.matchAll(/\b(19\d{2}|20\d{2})\b/g)) if (Number(ano) - Number(m[1]) > 3) return `dado antigo (${m[1]}) no tema: "${t}"`;
   return null;
 }
