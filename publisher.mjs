@@ -232,6 +232,8 @@ async function conferirAntes(card, canal) {
   const atual = await trello(`/cards/${card.id}`, { params: { fields: "desc,due,idList,labels", attachments: "true", attachment_fields: "name,mimeType,isUpload" } });
   const motivo = motivoParaSegurar(card, atual);
   if (motivo) throw new Segurado(`Segurado antes do ${canal}: ${motivo}.`);
+  // B1.6: quem decide o que falta publicar é o desc relido agora, não o da coleta da lista.
+  return atual;
 }
 
 function isStoryCard(card) {
@@ -271,10 +273,10 @@ async function publishCard(card) {
     }
     const imgs = hosted.filter((h) => !h.video);
     const canais = canaisDoCard({ story, temImagem: imgs.length > 0, agendamentoCockpit: !!hashes });
-    const est = estadoCanais(card.desc);
     const resultado = { canais, ids: [], linkedin: null, linkedinFalhou: false };
 
-    if (est.instagram?.estado !== "publicado") await conferirAntes(card, "Instagram");
+    // B1.6: o estado dos canais vem do card relido, para uma rodada concorrente não repostar.
+    const est = estadoCanais((await conferirAntes(card, "Instagram")).desc);
     if (est.instagram?.estado === "publicado") {
       resultado.ids = est.instagram.detalhe.split(" ")[0].split(",").filter(Boolean);
       console.log(`  Instagram já publicado antes (${resultado.ids.join(",")}) — retomando só o que falta.`);
@@ -298,10 +300,12 @@ async function publishCard(card) {
 
     if (!canais.includes("linkedin")) {
       resultado.linkedin = hashes ? "LinkedIn: fora do agendamento" : story ? null : "LinkedIn: pulado (só vídeo)";
-    } else if (est.linkedin?.estado === "publicado" || est.linkedin?.estado === "dispensado") {
-      resultado.linkedin = `LinkedIn: ${est.linkedin.estado} antes`;
     } else {
-      await conferirAntes(card, "LinkedIn");
+      const li = estadoCanais((await conferirAntes(card, "LinkedIn")).desc).linkedin;
+      if (li?.estado === "publicado" || li?.estado === "dispensado") {
+        resultado.linkedin = `LinkedIn: ${li.estado} antes`;
+        return resultado;
+      }
       try {
         resultado.linkedin = process.env.LINKEDIN_API_URL
           ? await postLinkedInCarrossel(caption, imgs.map((h) => h.up.cdnUrl))

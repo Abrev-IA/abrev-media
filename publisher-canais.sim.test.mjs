@@ -96,3 +96,20 @@ test("releitura: card suspenso (Ajustar) entre a coleta e o envio não publica n
   assert.equal(card.idList, LIST.agendado);
   assert.match(card.comentarios.at(-1), /Segurado antes do Instagram: etiqueta "Ajustar"/);
 });
+
+test("B1.6: outra rodada publicou o Instagram depois da coleta; o estado vem do card relido e não reposta", async () => {
+  const antesIg = posts.ig, antesLi = posts.li;
+  card.idList = LIST.agendado; card.labels = []; card.comentarios = []; liFalha = false;
+  card.desc = "Legenda.\n[VISUAL] z";
+  const getOriginal = globalThis.fetch;
+  globalThis.fetch = async (url, opt = {}) => {
+    const u = new URL(url);
+    if (u.host === "api.trello.com" && u.pathname === "/1/cards/C1" && (opt.method || "GET") === "GET" && !/\[CANAL\] instagram/.test(card.desc))
+      card.desc += "\n[CANAL] instagram publicado IG99 2026-12-13T00:00:00Z"; // a rodada concorrente gravou agora
+    return getOriginal(url, opt);
+  };
+  try { await run(false); } finally { globalThis.fetch = getOriginal; }
+  assert.equal(posts.ig, antesIg, "não reposta no Instagram");
+  assert.equal(posts.li, antesLi + 1);
+  assert.equal(card.idList, LIST.publicado);
+});
