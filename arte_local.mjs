@@ -159,6 +159,9 @@ export function paginasDoCard(card, { formato = "post", paginas = 3, foto = null
     const n = Math.min(paginas - 1, resto.length);
     corpo = Array.from({ length: n }, (_, i) => resto.slice(Math.floor(i * resto.length / n), Math.floor((i + 1) * resto.length / n)).join(" "));
   }
+  // Legenda de uma frase só: a capa fica com a pergunta e a frase inteira vira a página 2.
+  const fraseUnica = !corpo.length && partes.length > 0;
+  if (fraseUnica) corpo = [partes.join(" ")];
   const total = 1 + corpo.length;
   const selo = (i) => `${String(i + 1).padStart(2, "0")}/${String(total).padStart(2, "0")}`;
 
@@ -167,7 +170,7 @@ export function paginasDoCard(card, { formato = "post", paginas = 3, foto = null
     formato: "post", kind: foto ? "foto" : "cover", tema: temaPub,
     title, highlight,
     image: foto || undefined,
-    subtitle: primeiraFrase(partes[0] || ""),
+    subtitle: fraseUnica ? undefined : primeiraFrase(partes[0] || ""),
     badge: selo(0), source: assinatura,
   };
   return [capa, ...corpo.map((p, i) => ({
