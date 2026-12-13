@@ -150,7 +150,15 @@ export function paginasDoCard(card, { formato = "post", paginas = 3, foto = null
   // Carrossel: capa com a foto, depois uma página por parágrafo. Se o texto tiver menos
   // parágrafos que as páginas pedidas, a peça encurta — melhor três páginas boas que
   // cinco com enchimento.
-  const corpo = partes.slice(1, paginas);
+  // Legenda de um parágrafo só (é o comum nas pautas do cronograma) deixava o carrossel
+  // com a capa apenas: "01/01". Sem parágrafos suficientes, o corpo sai das frases que
+  // sobram depois da primeira (que já está na capa), repartidas pelas páginas.
+  let corpo = partes.slice(1, paginas);
+  if (corpo.length < paginas - 1) {
+    const resto = frases(partes.join(" ")).slice(1);
+    const n = Math.min(paginas - 1, resto.length);
+    corpo = Array.from({ length: n }, (_, i) => resto.slice(Math.floor(i * resto.length / n), Math.floor((i + 1) * resto.length / n)).join(" "));
+  }
   const total = 1 + corpo.length;
   const selo = (i) => `${String(i + 1).padStart(2, "0")}/${String(total).padStart(2, "0")}`;
 

@@ -42,6 +42,13 @@ async function trello(path, params = {}, method = "GET") {
   return j;
 }
 
+// Carrossel precisa de pelo menos 2 páginas; com 1 o publicador o leva ao ar como post único.
+export function carrosselIncompleto(card, fmt = parseFormat(card.name)) {
+  if (fmt.formatos?.[0] !== "Carrossel") return false;
+  const n = (card.attachments || []).filter((a) => a.isUpload && /\.png$/i.test(a.name || "")).length;
+  return n > 0 && n < 2;
+}
+
 function parseFormat(name) {
   // O formato é o campo do meio ("01/12 · Stories · apoio ao Carrossel ..."). Ler o nome
   // inteiro fazia o stories de apoio virar carrossel (ou capa de reel com vídeo, ou ser
@@ -254,7 +261,7 @@ async function run(listId = LIST_RASCUNHO, { dryRun = false, refazer = false, re
     const f = parseFormat(c.name);
     if (f.skip) return total;
     const temArte = (c.attachments || []).some((a) => a.isUpload && /.png$/i.test(a.name || ""));
-    if (temArte && !refazer) return total;
+    if (temArte && !refazer && !carrosselIncompleto(c, f)) return total;
     return total + f.paginas;
   }, 0);
   // Reel que só precisa de vídeo não passa pela esteira e não consome cota nenhuma,
@@ -291,7 +298,10 @@ async function run(listId = LIST_RASCUNHO, { dryRun = false, refazer = false, re
     // Retomada: card que já tem arte foi feito numa execução anterior.
     const temVideo = (card.attachments || []).some((a) => a.isUpload && /\.mp4$/i.test(a.name || ""));
     const faltaSoOVideo = artesAntigas.length && !refazer && fmt.cover && (!temVideo || refazerReels);
-    if (artesAntigas.length && !refazer && !faltaSoOVideo) {
+    // Autocorreção: carrossel com menos de 2 páginas é arte incompleta e é refeito.
+    const incompleto = carrosselIncompleto(card, fmt);
+    if (incompleto) console.log("CARROSSEL INCOMPLETO (" + artesAntigas.length + " pág.), refazendo:", card.name);
+    if (artesAntigas.length && !refazer && !faltaSoOVideo && !incompleto) {
       console.log("JÁ TEM ARTE:", card.name); summary.push(`TEM   ${card.name}`); continue;
     }
     if (card.name.split("·")[1]?.trim().toLowerCase() === "comemorativo") {
@@ -444,7 +454,7 @@ async function run(listId = LIST_RASCUNHO, { dryRun = false, refazer = false, re
       }
       // Só agora remove a arte antiga: o card nunca fica sem arte no meio do caminho.
       let removidas = 0;
-      if (refazer) {
+      if (refazer || carrosselIncompleto(card, fmt)) {
         for (const a of artesAntigas) {
           await trello(`/cards/${card.id}/attachments/${a.id}`, {}, "DELETE").then(() => removidas++).catch(() => {});
         }
