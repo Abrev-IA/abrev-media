@@ -54,3 +54,11 @@ test("anexos substituídos ficam fora da publicação", () => {
   assert.deepEqual(midiaVigente(card, () => true).map((a) => a.id), [novo]);
   assert.equal(midiaVigente({ desc: "x", attachments: card.attachments }, () => true).length, 2);
 });
+
+test("B1: comprovante reemitido pelo Cockpit (protocolo run_, Prêvia/Prévia, anexos -abrev-<protocolo>.png)", async () => {
+  const { nomeDaPrevia } = await import("./publisher.mjs");
+  assert.ok(nomeDaPrevia("01-abrev.jpg", 0));
+  assert.ok(nomeDaPrevia("02-abrev-abcdef12.png", 1));
+  assert.ok(!nomeDaPrevia("02-abrev-abcdef12.png", 0));
+  assert.ok(!nomeDaPrevia("arte.png", 0));
+});
