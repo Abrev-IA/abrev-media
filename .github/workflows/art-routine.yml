@@ -52,7 +52,30 @@ jobs:
         # --local: compõe com o compositor + banco de fotos (rodízio de fundos da paleta,
         # custo zero). A esteira do cockpit só faz fundo petróleo; para voltar a ela, tire
         # o --local.
+        id: local
+        continue-on-error: true
         run: node art_routine.mjs --local
+        env:
+          TRELLO_KEY: ${{ secrets.TRELLO_KEY }}
+          TRELLO_TOKEN: ${{ secrets.TRELLO_TOKEN }}
+          COCKPIT_BASE: https://abrev-cockpit.administradorabrev.workers.dev
+          COCKPIT_USER: ${{ secrets.COCKPIT_USER }}
+          COCKPIT_PASSWORD: ${{ secrets.COCKPIT_PASSWORD }}
+          # Banco gratuito de footage dos reels. Sem a chave, a arte sai e o reel não.
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          # O puppeteer lê esta variável sozinho; vazia, ele procura o Chrome dele.
+          PUPPETEER_EXECUTABLE_PATH: ${{ steps.chrome.outputs.caminho }}
+          # Ajuste sem mexer no código se o consumo real divergir da estimativa.
+          COTA_DIARIA_TOKENS: "250000"
+          TOKENS_POR_PAGINA: "15000"
+          DIA_ENTREGA: "20"
+
+      # Saudações (Natal, Ano Novo...) ficam BLOQUEADAS no --local: exigem o texto
+      # institucional íntegro e a auditoria do Cockpit. Esta segunda passada usa a esteira
+      # do Cockpit só para o que ainda está sem arte (o resto aparece como "JÁ TEM ARTE").
+      - name: Saudações e pendências pela esteira do Cockpit
+        if: always()
+        run: node art_routine.mjs
         env:
           TRELLO_KEY: ${{ secrets.TRELLO_KEY }}
           TRELLO_TOKEN: ${{ secrets.TRELLO_TOKEN }}
