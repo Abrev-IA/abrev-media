@@ -62,3 +62,12 @@ test("B1: comprovante reemitido pelo Cockpit (protocolo run_, Prêvia/Prévia, a
   assert.ok(!nomeDaPrevia("02-abrev-abcdef12.png", 0));
   assert.ok(!nomeDaPrevia("arte.png", 0));
 });
+
+test("E29 3ª conf. B1.6: 'reagendar' segura a peça até a data passar para depois do fechamento", async () => {
+  const { motivoParaSegurar } = await import("./publisher.mjs");
+  const base = { idList: "L", labels: [], due: "2026-12-15T22:00:00Z", desc: "Legenda\n\n[SUBSTITUICAO] pendente run_1 Design\n[SUBSTITUICAO] reagendar run_1 2026-12-16T10:00:00.000Z", attachments: [] };
+  assert.match(motivoParaSegurar(base, { ...base }), /nova data/);
+  assert.equal(motivoParaSegurar({ ...base, due: "2026-12-18T22:00:00Z" }, { ...base, due: "2026-12-18T22:00:00Z" }), null);
+  const concl = { ...base, desc: base.desc.replace("reagendar", "concluida") };
+  assert.equal(motivoParaSegurar(concl, { ...concl }), null);
+});

@@ -219,10 +219,21 @@ function pendenteSubstituicao(desc) {
   for (const m of String(desc || "").matchAll(/^\[SUBSTITUICAO\] (pendente|concluida|reagendar|cancelada) /gm)) estado = m[1];
   return estado === "pendente";
 }
+export function reagendarPendente(desc) {
+  let ultimo = null;
+  for (const m of String(desc || "").matchAll(/^\[SUBSTITUICAO\] (pendente|concluida|reagendar|cancelada) \S+(?: (\S+))?/gm)) ultimo = m;
+  if (!ultimo || ultimo[1] !== "reagendar") return null;
+  const t = Date.parse(ultimo[2] || "");
+  return Number.isFinite(t) ? t : Infinity;
+}
 export function motivoParaSegurar(original, atual) {
   if (atual.idList && original.idList && atual.idList !== original.idList) return "o card saiu de Agendado";
   if ((atual.labels || []).some((l) => (l.name || "").trim().toLowerCase() === ETIQUETA_OBJECAO.toLowerCase())) return `etiqueta "${ETIQUETA_OBJECAO}"`;
   if (pendenteSubstituicao(atual.desc)) return "substituição em andamento no Cockpit";
+  // E29 (3ª conferência): versão nova chegou com o horário vencido ("reagendar"). Mesmo sem a
+  // etiqueta, só vai ao ar depois que a data for trocada para depois desse fechamento.
+  const reag = reagendarPendente(atual.desc);
+  if (reag && !(Date.parse(atual.due || "") > reag)) return "substituição aguardando nova data";
   if (String(atual.due || "") !== String(original.due || "")) return "a data mudou";
   const ids = (c) => midiaVigente(c, (a) => isVideo(a) || isImage(a)).map((a) => a.id).sort().join(",");
   if (ids(atual) !== ids(original)) return "os anexos mudaram";
