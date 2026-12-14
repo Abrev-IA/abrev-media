@@ -1,12 +1,12 @@
 {
-  "gerado_em": "2026-12-13T07:28:49.661Z",
+  "gerado_em": "2026-12-14T03:41:33.511Z",
   "fonte": "Trello (Calendário ABREV) + Graph API do Instagram",
   "aviso": "Graph API: Error validating access token: The session has been invalidated because the user changed their password or Facebook has changed the session for security reasons.",
   "resumo": {
-    "rascunho": 47,
+    "rascunho": 46,
     "publicado": 10,
     "erro": 1,
-    "agendado": 9
+    "agendado": 10
   },
   "estados": {
     "rascunho": "planejado, ainda sem aprovação",
@@ -533,11 +533,11 @@
     {
       "id": "6b1b4cb445eeeabc84b71783",
       "data": "2026-12-24",
-      "hora": null,
-      "hora_fonte": null,
+      "hora": "19:00",
+      "hora_fonte": "agendada",
       "formato": "Estático",
       "tema": "Feliz Natal!",
-      "estado": "rascunho",
+      "estado": "agendado",
       "tem_arte": true,
       "link": null
     },
