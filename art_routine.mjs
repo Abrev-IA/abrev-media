@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { login, produceArts } from "./art_runner.mjs";
 import { comemorativaDoCartao, saudacaoInstitucional } from "./calendario_regras.mjs";
+import { ganchoDaLegenda } from "./storyloop.mjs";
 
 // O banco local são 146 MB de PNG na máquina do Alan; o repositório que o cron usa não
 // tem nem o módulo nem as imagens. Import estático derrubava a rotina inteira lá com
@@ -87,11 +88,23 @@ function legendaDoCard(desc) {
   return (corte < 0 ? linhas : linhas.slice(0, corte)).join("\n").trim();
 }
 
+// Peça de vídeo e story têm uma linha só na arte, e ela decide se a pessoa para ou passa.
+// A orientação é DIRECIONAL, como a COMPOSITION_HINT do art_runner: sem limite numérico, que
+// faz o Auditor medir a arte contra o número e reprovar peça boa (cada reprovação = imagem
+// nova = crédito). Regras completas em .claude/skills/story-loop-abrev/SKILL.md.
+// Não vale para cumprimento institucional: comemorativa não tem claim, CTA nem loop.
+const STORY_LOOP_HINT =
+  " ABERTURA (guia de escrita, não é critério de reprovação): a linha da arte abre uma pergunta," +
+  " não resume a peça. Comece pelo que se perde — o papel real de quem decide a reversa e o custo" +
+  " de errar — e deixe o dado auditado entrar como resposta, nunca como rodapé. Não invente" +
+  " personagem, cena, número ou citação: use só o que está neste briefing.";
+
 function buildBriefing(card, fmt) {
   const caption = legendaDoCard(card.desc);
   const tema = card.name.replace(/^\d{2}\/\d{2}\s*·\s*[^·]+·\s*/, "").trim();
   return {
-    objetivo: `${card.name.match(/^\d{2}\/\d{2}\s*·\s*/)?.[0] || ""}${tema}. ${caption}`.slice(0, 650),
+    objetivo: `${card.name.match(/^\d{2}\/\d{2}\s*·\s*/)?.[0] || ""}${tema}. ${caption}`.slice(0, 650)
+      + (!card.comemorativa && /Story|reel/i.test(fmt.formatos?.join(" ") || "") ? STORY_LOOP_HINT : ""),
     dataPublicacao: card.dataPublicacao || card.name.match(/^(\d{2}\/\d{2}\/\d{4})(?=\s*·)/)?.[1] || (card.due && card.name.startsWith(card.due.slice(8,10)+"/"+card.due.slice(5,7)) ? card.due.slice(0,10).split("-").reverse().join("/") : undefined),
     canais: ["Instagram", "LinkedIn"],
     formatos: fmt.formatos,
@@ -169,7 +182,11 @@ async function anexarReel(card, fmt, { refazerReels = false, usados = [] } = {})
   const destaque = partes.length > 3 ? partes.slice(-2).join(" ") : "";
   const titulo = destaque ? partes.slice(0, -2).join(" ") : tema;
   const legenda = legendaDoCard(card.desc);
-  const subtitulo = legenda.split(/(?<=[.!?])\s/)[0]?.slice(0, 120) || "";
+  // Era a primeira frase da legenda. Em peça institucional a primeira frase costuma ser a
+  // premissa e o dado fica lá no fim — gravado na capa, isso é um vídeo que abre resumindo.
+  // ganchoDaLegenda escolhe a frase que abre o loop (dado, risco ou pergunta). Só seleciona:
+  // o texto continua sendo o aprovado no parecer, nada é reescrito aqui.
+  const subtitulo = ganchoDaLegenda(legenda, { max: 120 });
 
   const dir = await mkdtemp(join(tmpdir(), "abrev-reel-"));
   try {
