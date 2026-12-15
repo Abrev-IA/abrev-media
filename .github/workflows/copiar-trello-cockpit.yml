@@ -2,6 +2,7 @@
 # repositório do Cockpit (equipe-agentes-ia), de onde o deploy os entrega ao Worker.
 # Nenhuma chave nova: é o mesmo par, reaproveitado (regra do Alan, 13/12). Autorizado pelo
 # Alan em 15/12 ("Sim, copiar automaticamente"). Roda uma vez no push deste arquivo ou à mão.
+# 2ª execução (15/12): token de segredos ampliado ao equipe-agentes-ia pelo Alan.
 name: Copiar chaves do Trello para o Cockpit
 on:
   push:
