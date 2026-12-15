@@ -31,7 +31,7 @@ globalThis.fetch = async (url, opt = {}) => {
   if (u.host === "api.trello.com") {
     const p = u.pathname.replace("/1", "");
     if (p === `/lists/${LIST.agendado}/cards`) return json(card.idList === LIST.agendado ? [structuredClone(card)] : []);
-    if (p === "/cards/C1" && m === "GET") return json({ desc: card.desc });
+    if (p === "/cards/C1" && m === "GET") return json(structuredClone(card));
     if (p === "/cards/C1" && m === "PUT") {
       if (opt.body) card.desc = new URLSearchParams(String(opt.body)).get("desc");
       if (u.searchParams.get("idList")) card.idList = u.searchParams.get("idList");
@@ -73,4 +73,43 @@ test("devolvido para Agendado com o LinkedIn de volta: refaz só o LinkedIn", as
   assert.equal(posts.li, 1);
   assert.equal(card.idList, LIST.publicado);
   assert.match(card.comentarios.at(-1), /✅ Publicado automaticamente.*\n.*LinkedIn: publicado/s);
+});
+
+test("releitura: card suspenso (Ajustar) entre a coleta e o envio não publica nem vai para Erro", async () => {
+  const antes = posts.ig;
+  card.idList = LIST.agendado; card.desc = "Legenda nova.\n[VISUAL] y"; card.comentarios = [];
+  const { motivoParaSegurar } = await import("./publisher.mjs");
+  assert.match(motivoParaSegurar(card, { ...card, labels: [{ name: "Ajustar" }] }), /Ajustar/);
+  assert.match(motivoParaSegurar(card, { ...card, desc: card.desc + "\n[SUBSTITUICAO] pendente run_1 Design X" }), /substituição/);
+  assert.match(motivoParaSegurar(card, { ...card, due: "2026-12-30T22:00:00Z" }), /data/);
+  assert.equal(motivoParaSegurar(card, structuredClone(card)), null);
+  // simula a etiqueta entrando depois da coleta da lista
+  const getOriginal = globalThis.fetch;
+  globalThis.fetch = async (url, opt = {}) => {
+    const u = new URL(url);
+    if (u.host === "api.trello.com" && u.pathname === "/1/cards/C1" && (opt.method || "GET") === "GET")
+      return new Response(JSON.stringify({ ...structuredClone(card), labels: [{ name: "Ajustar" }] }));
+    return getOriginal(url, opt);
+  };
+  try { await run(false); } finally { globalThis.fetch = getOriginal; }
+  assert.equal(posts.ig, antes);
+  assert.equal(card.idList, LIST.agendado);
+  assert.match(card.comentarios.at(-1), /Segurado antes do Instagram: etiqueta "Ajustar"/);
+});
+
+test("B1.6: outra rodada publicou o Instagram depois da coleta; o estado vem do card relido e não reposta", async () => {
+  const antesIg = posts.ig, antesLi = posts.li;
+  card.idList = LIST.agendado; card.labels = []; card.comentarios = []; liFalha = false;
+  card.desc = "Legenda.\n[VISUAL] z";
+  const getOriginal = globalThis.fetch;
+  globalThis.fetch = async (url, opt = {}) => {
+    const u = new URL(url);
+    if (u.host === "api.trello.com" && u.pathname === "/1/cards/C1" && (opt.method || "GET") === "GET" && !/\[CANAL\] instagram/.test(card.desc))
+      card.desc += "\n[CANAL] instagram publicado IG99 2026-12-13T00:00:00Z"; // a rodada concorrente gravou agora
+    return getOriginal(url, opt);
+  };
+  try { await run(false); } finally { globalThis.fetch = getOriginal; }
+  assert.equal(posts.ig, antesIg, "não reposta no Instagram");
+  assert.equal(posts.li, antesLi + 1);
+  assert.equal(card.idList, LIST.publicado);
 });

@@ -193,6 +193,60 @@ async function gravarCanal(card, canal, estado, detalhe) {
   card.desc = desc;
 }
 
+// B1 (Cockpit, 12/12/2026): quando uma peça é substituída, a versão nova entra no MESMO card
+// e os anexos antigos ficam listados em "[SUBSTITUIDA] id,id" no desc. Eles nunca vão ao ar.
+export function anexosSubstituidos(desc) {
+  const ids = new Set();
+  for (const m of String(desc || "").matchAll(/^\[SUBSTITUIDA\] ([a-f0-9,]+)\s*$/gim)) m[1].split(",").filter(Boolean).forEach((i) => ids.add(i));
+  return ids;
+}
+export function midiaVigente(card, ehMidia) {
+  const fora = anexosSubstituidos(card.desc);
+  return (card.attachments || []).filter((a) => a.isUpload && ehMidia(a) && !fora.has(a.id));
+}
+
+// Nome do anexo do agendamento do Cockpit: "01-abrev.jpg"; a versão do B1 leva o protocolo ("01-abrev-abcdef12.png").
+export function nomeDaPrevia(name, index) {
+  return new RegExp("^" + String(index + 1).padStart(2, "0") + "-abrev(?:-[a-z0-9]{1,16})?\\.(?:jpg|png)$").test(String(name || ""));
+}
+
+// RELEITURA ANTES DE CADA CANAL (E29, 12/12/2026). Entre a coleta da lista e o envio, alguém
+// pode ter suspendido a peça (Ajustar), aberto uma substituição, trocado a data ou os anexos.
+// O card é lido de novo antes do Instagram e antes do LinkedIn; mudou, não publica.
+export class Segurado extends Error {}
+function pendenteSubstituicao(desc) {
+  let estado = null;
+  for (const m of String(desc || "").matchAll(/^\[SUBSTITUICAO\] (pendente|concluida|reagendar|cancelada) /gm)) estado = m[1];
+  return estado === "pendente";
+}
+export function reagendarPendente(desc) {
+  let ultimo = null;
+  for (const m of String(desc || "").matchAll(/^\[SUBSTITUICAO\] (pendente|concluida|reagendar|cancelada) \S+(?: (\S+))?/gm)) ultimo = m;
+  if (!ultimo || ultimo[1] !== "reagendar") return null;
+  const t = Date.parse(ultimo[2] || "");
+  return Number.isFinite(t) ? t : Infinity;
+}
+export function motivoParaSegurar(original, atual) {
+  if (atual.idList && original.idList && atual.idList !== original.idList) return "o card saiu de Agendado";
+  if ((atual.labels || []).some((l) => (l.name || "").trim().toLowerCase() === ETIQUETA_OBJECAO.toLowerCase())) return `etiqueta "${ETIQUETA_OBJECAO}"`;
+  if (pendenteSubstituicao(atual.desc)) return "substituição em andamento no Cockpit";
+  // E29 (3ª conferência): versão nova chegou com o horário vencido ("reagendar"). Mesmo sem a
+  // etiqueta, só vai ao ar depois que a data for trocada para depois desse fechamento.
+  const reag = reagendarPendente(atual.desc);
+  if (reag && !(Date.parse(atual.due || "") > reag)) return "substituição aguardando nova data";
+  if (String(atual.due || "") !== String(original.due || "")) return "a data mudou";
+  const ids = (c) => midiaVigente(c, (a) => isVideo(a) || isImage(a)).map((a) => a.id).sort().join(",");
+  if (ids(atual) !== ids(original)) return "os anexos mudaram";
+  return null;
+}
+async function conferirAntes(card, canal) {
+  const atual = await trello(`/cards/${card.id}`, { params: { fields: "desc,due,idList,labels", attachments: "true", attachment_fields: "name,mimeType,isUpload" } });
+  const motivo = motivoParaSegurar(card, atual);
+  if (motivo) throw new Segurado(`Segurado antes do ${canal}: ${motivo}.`);
+  // B1.6: quem decide o que falta publicar é o desc relido agora, não o da coleta da lista.
+  return atual;
+}
+
 function isStoryCard(card) {
   return /·\s*stories\s*·/i.test(card.name || "");
 }
@@ -200,19 +254,19 @@ function isStoryCard(card) {
 function cockpitSchedule(card) {
   const desc = card.desc || "";
   if (!/^\[AGENDAMENTOCOCKPIT\]\s*$/m.test(desc)) return null;
-  const proof = /^\[AGENDAMENTOCOCKPIT\]\r?\nProtocolo: [a-f0-9-]{36}\r?\nPrêvia: [a-f0-9]{64}\r?\nRede: Instagram\r?\nArte SHA-256: ([a-f0-9]{64}(?:,[a-f0-9]{64}){0,9})\s*$/m.exec(desc);
+  // Protocolo do Cockpit (UUID) ou do B1 (run_...). "Prêvia" é a grafia gravada pela revisão 117.
+  const proof = /^\[AGENDAMENTOCOCKPIT\]\r?\nProtocolo: [A-Za-z0-9_-]{8,64}\r?\nPr[eéê]via: [a-f0-9]{64}\r?\nRede: Instagram\r?\nArte SHA-256: ([a-f0-9]{64}(?:,[a-f0-9]{64}){0,9})\s*$/m.exec(desc);
   if (!proof) throw new Error("Comprovante do agendamento do Cockpit incompleto.");
   return proof[1].split(",");
 }
 
 async function publishCard(card) {
   const hashes = cockpitSchedule(card);
-  const media = (card.attachments || [])
-    .filter((a) => a.isUpload && (isVideo(a) || isImage(a)))
+  const media = midiaVigente(card, (a) => isVideo(a) || isImage(a))
     .sort((a, b) => hashes ? String(a.name).localeCompare(String(b.name)) : (a.pos || 0) - (b.pos || 0));
   if (!media.length) throw new Error("card sem anexo de mídia");
   if (hashes && (hashes.length !== media.length || media.some((attachment,index) =>
-    attachment.name !== String(index + 1).padStart(2, "0") + "-abrev.jpg" || !isImage(attachment)
+    !nomeDaPrevia(attachment.name, index) || !isImage(attachment)
   ))) throw new Error("Os anexos do agendamento do Cockpit divergem da prévia.");
   const story = isStoryCard(card);
   const caption = story ? "" : legenda(card.desc);
@@ -230,9 +284,10 @@ async function publishCard(card) {
     }
     const imgs = hosted.filter((h) => !h.video);
     const canais = canaisDoCard({ story, temImagem: imgs.length > 0, agendamentoCockpit: !!hashes });
-    const est = estadoCanais(card.desc);
     const resultado = { canais, ids: [], linkedin: null, linkedinFalhou: false };
 
+    // B1.6: o estado dos canais vem do card relido, para uma rodada concorrente não repostar.
+    const est = estadoCanais((await conferirAntes(card, "Instagram")).desc);
     if (est.instagram?.estado === "publicado") {
       resultado.ids = est.instagram.detalhe.split(" ")[0].split(",").filter(Boolean);
       console.log(`  Instagram já publicado antes (${resultado.ids.join(",")}) — retomando só o que falta.`);
@@ -256,9 +311,12 @@ async function publishCard(card) {
 
     if (!canais.includes("linkedin")) {
       resultado.linkedin = hashes ? "LinkedIn: fora do agendamento" : story ? null : "LinkedIn: pulado (só vídeo)";
-    } else if (est.linkedin?.estado === "publicado" || est.linkedin?.estado === "dispensado") {
-      resultado.linkedin = `LinkedIn: ${est.linkedin.estado} antes`;
     } else {
+      const li = estadoCanais((await conferirAntes(card, "LinkedIn")).desc).linkedin;
+      if (li?.estado === "publicado" || li?.estado === "dispensado") {
+        resultado.linkedin = `LinkedIn: ${li.estado} antes`;
+        return resultado;
+      }
       try {
         resultado.linkedin = process.env.LINKEDIN_API_URL
           ? await postLinkedInCarrossel(caption, imgs.map((h) => h.up.cdnUrl))
@@ -280,7 +338,7 @@ async function publishCard(card) {
 
 export async function run(dry) {
   const cards = await trello(`/lists/${LISTS.agendado}/cards`, {
-    params: { fields: "name,desc,due,labels", attachments: "true", attachment_fields: "url,name,mimeType,bytes,isUpload,pos" },
+    params: { fields: "name,desc,due,labels,idList", attachments: "true", attachment_fields: "url,name,mimeType,bytes,isUpload,pos" },
   });
   const now = Date.now();
   // OBJEÇÃO TARDIA. Com aprovação tácita, alguém pode discordar depois que a pauta já foi
@@ -294,7 +352,7 @@ export async function run(dry) {
 
   for (const card of due) {
     const n = card.name || card.id;
-    const media = (card.attachments || []).filter((a) => a.isUpload && (isVideo(a) || isImage(a)));
+    const media = midiaVigente(card, (a) => isVideo(a) || isImage(a));
     const fmt = isStoryCard(card)
       ? `story x${media.length}`
       : media.some(isVideo) ? (media.length > 1 ? "reel com capa" : "reel")
@@ -322,6 +380,12 @@ export async function run(dry) {
 ${r.linkedin}` : ""}` } });
       console.log(`OK: "${n}" -> ${permalink}${r.linkedin ? ` | ${r.linkedin}` : ""}`);
     } catch (e) {
+      if (e instanceof Segurado) {
+        // Não é erro: a peça foi suspensa ou mudou. Fica onde está; a próxima rodada confere de novo.
+        await trello(`/cards/${card.id}/actions/comments`, { method: "POST", params: { text: `⏸️ ${e.message} Nada foi publicado neste canal.` } }).catch(() => {});
+        console.log(`SEGURADO: "${n}": ${e.message}`);
+        continue;
+      }
       await trello(`/cards/${card.id}`, { method: "PUT", params: { idList: LISTS.erro } }).catch(() => {});
       await trello(`/cards/${card.id}/actions/comments`, { method: "POST", params: { text: `❌ Falha ao publicar: ${e.message}` } }).catch(() => {});
       console.error(`ERRO: "${n}": ${e.message}`);
