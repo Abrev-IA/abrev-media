@@ -1,0 +1,39 @@
+# Copia (sem exibir) o TRELLO_KEY/TRELLO_TOKEN que a esteira já usa para os segredos do
+# repositório do Cockpit (equipe-agentes-ia), de onde o deploy os entrega ao Worker.
+# Nenhuma chave nova: é o mesmo par, reaproveitado (regra do Alan, 13/12). Autorizado pelo
+# Alan em 15/12 ("Sim, copiar automaticamente"). Roda uma vez no push deste arquivo ou à mão.
+name: Copiar chaves do Trello para o Cockpit
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/copiar-trello-cockpit.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  copiar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gravar TRELLO_KEY e TRELLO_TOKEN no equipe-agentes-ia
+        id: copia
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT_SEGREDOS }}
+          TRELLO_KEY: ${{ secrets.TRELLO_KEY }}
+          TRELLO_TOKEN: ${{ secrets.TRELLO_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$TRELLO_KEY" && test -n "$TRELLO_TOKEN"
+          printf '%s' "$TRELLO_KEY"   | gh secret set TRELLO_KEY   -R Abrev-IA/equipe-agentes-ia
+          printf '%s' "$TRELLO_TOKEN" | gh secret set TRELLO_TOKEN -R Abrev-IA/equipe-agentes-ia
+      - name: Registrar o resultado (sem valores)
+        run: |
+          mkdir -p calendario
+          printf '{\n  "copiado": %s,\n  "em": "%s"\n}\n' "${{ steps.copia.outcome == 'success' }}" "$(date -u +%FT%TZ)" > calendario/copia_trello_cockpit.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add calendario/copia_trello_cockpit.json
+          git diff --cached --quiet || git commit -m "Cópia das chaves do Trello para o Cockpit (resultado, sem valores)"
+          git pull --rebase -q && git push
