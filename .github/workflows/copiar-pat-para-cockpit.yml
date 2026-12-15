@@ -1,0 +1,37 @@
+# Passo 1 de 2 para a esteira reaproveitar a conta Google do Cockpit (E24). Aceite do Alan
+# em 15/12: "Sim, autorizo as duas cópias". Leva o MESMO GH_PAT_SEGREDOS (já com acesso aos
+# dois repositórios) para o equipe-agentes-ia, para que lá um workflow grave aqui o
+# GOOGLE_SERVICE_ACCOUNT_JSON. Nada novo é criado; nenhum valor aparece em log.
+name: Copiar token de segredos para o Cockpit
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/copiar-pat-para-cockpit.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  copiar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gravar GH_PAT_SEGREDOS no equipe-agentes-ia
+        id: copia
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT_SEGREDOS }}
+          VALOR: ${{ secrets.GH_PAT_SEGREDOS }}
+        run: |
+          set -euo pipefail
+          test -n "$VALOR"
+          printf '%s' "$VALOR" | gh secret set GH_PAT_SEGREDOS -R Abrev-IA/equipe-agentes-ia
+      - name: Registrar o resultado (sem valores)
+        run: |
+          mkdir -p calendario
+          printf '{\n  "copiado": %s,\n  "em": "%s"\n}\n' "${{ steps.copia.outcome == 'success' }}" "$(date -u +%FT%TZ)" > calendario/copia_pat_cockpit.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add calendario/copia_pat_cockpit.json
+          git diff --cached --quiet || git commit -m "Cópia do token de segredos para o Cockpit (resultado, sem valores)"
+          git pull --rebase -q && git push
