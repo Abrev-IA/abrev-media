@@ -1,11 +1,11 @@
 {
-  "gerado_em": "2026-12-16T17:00:20.627Z",
+  "gerado_em": "2026-12-16T23:56:53.057Z",
   "fonte": "Trello (Calendário ABREV) + Graph API do Instagram",
   "aviso": "Graph API: Error validating access token: The session has been invalidated because the user changed their password or Facebook has changed the session for security reasons.",
   "resumo": {
-    "rascunho": 46,
+    "rascunho": 45,
     "publicado": 10,
-    "erro": 3,
+    "erro": 4,
     "agendado": 8
   },
   "estados": {
@@ -482,7 +482,7 @@
       "hora_fonte": "agendada",
       "formato": "Carrossel",
       "tema": "ReTuna: Varejo Circular",
-      "estado": "agendado",
+      "estado": "erro",
       "tem_arte": true,
       "link": null
     },
@@ -566,11 +566,11 @@
     {
       "id": "6b1b4cb430ae84f5f6a3ee96",
       "data": "2026-12-31",
-      "hora": null,
-      "hora_fonte": null,
+      "hora": "19:00",
+      "hora_fonte": "agendada",
       "formato": "Estático",
       "tema": "Feliz Ano Novo!",
-      "estado": "rascunho",
+      "estado": "agendado",
       "tem_arte": true,
       "link": null
     },
