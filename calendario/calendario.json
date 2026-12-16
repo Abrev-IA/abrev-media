@@ -1,5 +1,5 @@
 {
-  "gerado_em": "2026-12-16T02:11:16.785Z",
+  "gerado_em": "2026-12-16T17:00:20.627Z",
   "fonte": "Trello (Calendário ABREV) + Graph API do Instagram",
   "aviso": "Graph API: Error validating access token: The session has been invalidated because the user changed their password or Facebook has changed the session for security reasons.",
   "resumo": {
@@ -571,7 +571,7 @@
       "formato": "Estático",
       "tema": "Feliz Ano Novo!",
       "estado": "rascunho",
-      "tem_arte": false,
+      "tem_arte": true,
       "link": null
     },
     {
