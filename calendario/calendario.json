@@ -1,12 +1,12 @@
 {
-  "gerado_em": "2026-12-15T01:22:07.967Z",
+  "gerado_em": "2026-12-16T02:11:16.785Z",
   "fonte": "Trello (Calendário ABREV) + Graph API do Instagram",
   "aviso": "Graph API: Error validating access token: The session has been invalidated because the user changed their password or Facebook has changed the session for security reasons.",
   "resumo": {
     "rascunho": 46,
     "publicado": 10,
-    "erro": 1,
-    "agendado": 10
+    "erro": 3,
+    "agendado": 8
   },
   "estados": {
     "rascunho": "planejado, ainda sem aprovação",
@@ -460,7 +460,7 @@
       "hora_fonte": "agendada",
       "formato": "Stories",
       "tema": "apoio ao Carrossel \"Os últimos dias de prazo são os mais caros\"",
-      "estado": "agendado",
+      "estado": "erro",
       "tem_arte": true,
       "link": null
     },
@@ -471,7 +471,7 @@
       "hora_fonte": "agendada",
       "formato": "Carrossel",
       "tema": "Os últimos dias de prazo são os mais caros",
-      "estado": "agendado",
+      "estado": "erro",
       "tem_arte": true,
       "link": null
     },
