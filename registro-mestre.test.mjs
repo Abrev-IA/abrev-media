@@ -77,3 +77,13 @@ test('E26 não contorna negação de acesso nem usa reserva local para conciliar
  const autenticar=async()=>async()=>{throw Object.assign(Error('negado'),{status:403})};
  await assert.rejects(lerRegistro(undefined,{autenticar,alternativa:async()=>assert.fail()}),/negado/);
 });
+
+import {diagnostico403} from './google-editorial.mjs';
+test('403 expõe apenas status e reason conhecidos, sem corpo nem metadados',()=>{
+ const data={error:{status:'PERMISSION_DENIED',message:'privado',details:[
+   {metadata:{consumer:'privado'},reason:'SERVICE_DISABLED'}]}};
+ assert.deepEqual(diagnostico403(data),{status:'PERMISSION_DENIED',reason:'SERVICE_DISABLED'});
+ assert.deepEqual(diagnostico403({error:{status:'privado',reason:'privado',details:[null]}}),
+   {status:'UNKNOWN',reason:'UNKNOWN'});
+ assert.equal(diagnostico403({error:{errors:[{reason:'forbidden'}]}}).reason,'forbidden');
+});

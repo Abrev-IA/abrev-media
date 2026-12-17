@@ -61,7 +61,7 @@ export async function lerRegistro(api,{alternativa=registroDrive,autenticar=goog
   try { response=await api(id+'/values:batchGet?'+qs); }
   catch(err){
     if(!somenteLeitura || err.status!==403 || err.reason!=='SERVICE_DISABLED')throw err;
-    console.warn('::warning::E26 Sheets HTTP 403 SERVICE_DISABLED. Consultando o Registro real pelo Drive, somente leitura.');
+    console.warn('::warning::E26 Consultando o Registro real pelo Drive, somente leitura.');
     return alternativa();
   }
   const {valueRanges}=await response.json();

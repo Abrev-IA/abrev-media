@@ -3,6 +3,18 @@ import { createSign } from "node:crypto";
 const audience = "https://oauth2.googleapis.com/token";
 const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
 
+export function diagnostico403(data) {
+  const erro = data?.error;
+  const status = ['PERMISSION_DENIED','RESOURCE_EXHAUSTED','UNAUTHENTICATED'].includes(erro?.status)
+    ? erro.status : 'UNKNOWN';
+  const reasons = [erro?.reason, ...[erro?.details, erro?.errors]
+    .flatMap(items => Array.isArray(items) ? items.map(item => item?.reason) : [])];
+  const reason = ['SERVICE_DISABLED','ACCESS_TOKEN_SCOPE_INSUFFICIENT','RATE_LIMIT_EXCEEDED',
+    'CONSUMER_INVALID','accessNotConfigured','forbidden','insufficientPermissions','rateLimitExceeded']
+    .find(value => reasons.includes(value)) ?? 'UNKNOWN';
+  return {status, reason};
+}
+
 export async function googleEditorial(scope, send = fetch) {
   if (!["drive.readonly","spreadsheets.readonly","spreadsheets"].includes(scope)) throw Error("Escopo inválido");
   let access;
@@ -25,12 +37,12 @@ export async function googleEditorial(scope, send = fetch) {
       method:body?"POST":"GET", headers:{Authorization:"Bearer "+access,"Content-Type":"application/json"},
       body:body?JSON.stringify(body):undefined});
     if (!response.ok) {
-      // Registrar apenas códigos conhecidos, nunca o corpo da resposta.
-      const data=await response.json().catch(()=>null);
-      const reasons=data?.error?.details?.map?.(item=>item?.reason)??[];
-      const reason=['SERVICE_DISABLED','ACCESS_TOKEN_SCOPE_INSUFFICIENT','RATE_LIMIT_EXCEEDED','CONSUMER_INVALID'].find(r=>reasons.includes(r));
-      const error=Error("Google HTTP "+response.status+(reason?" "+reason:""));
-      error.reason=reason;
+      const error=Error("Google HTTP "+response.status);
+      if(response.status===403){
+        const {status,reason}=diagnostico403(await response.json().catch(()=>null));
+        console.warn(`::warning::Google HTTP 403 error.status=${status} reason=${reason}`);
+        error.reason=reason;
+      }
       error.status=response.status;
       throw error;
     }
