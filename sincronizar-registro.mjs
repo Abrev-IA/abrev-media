@@ -16,8 +16,8 @@ async function trello(path){
 
 const escrever=process.env.E26_ESCRITA==='true'&&process.env.GITHUB_ACTIONS==='true'
   &&process.env.GITHUB_REF==='refs/heads/main'&&process.env.GITHUB_REPOSITORY==='Abrev-IA/abrev-media';
-const api=await googleEditorial(escrever?'spreadsheets':'spreadsheets.readonly');
+const api=escrever?await googleEditorial('spreadsheets'):undefined;
 const cards=await trello('boards/6ad43ecb6c7bed6dd663915a/cards/all?fields=name,desc&limit=1000');
 const result=await reconciliar(api,cards,id=>trello('cards/'+id+'/actions?filter=commentCard&limit=1000'),escrever);
-console.log('E26',result);
+console.log('E26',result,'cartões lidos',cards.length);
 if(result.pendentes)console.warn('::warning::E26 há confirmações sem título, ID ou data comprovada. Conferir no Trello.');

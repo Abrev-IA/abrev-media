@@ -1,3 +1,4 @@
+import read from 'read-excel-file/node';
 import {googleEditorial} from './google-editorial.mjs';
 
 const id='17irBwxfIIxK-wtrrhf8COe2DVlTTCbdKymIHRlrL7Mc';
@@ -33,10 +34,37 @@ export function interpretarRegistro(publicadas,futuras){
   check(historico.length);
   return {historico,rows};
 }
-export async function lerRegistro(api){
-  api??=await googleEditorial('spreadsheets.readonly');
+// Apenas leitura. Usa as duas abas da mesma exportação do Google Drive.
+export async function registroDrive(get){
+  get??=await googleEditorial('drive.readonly');
+  const file=await get(id+'/export?mimeType=application%2Fvnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  const bytes=Buffer.from(await file.arrayBuffer());
+  const tabs=await Promise.all(['Publicações','Agenda futura'].map(async sheet=>{
+    const rows=await read(bytes,{sheet});
+    for(const row of rows.slice(1)){
+      if(row[0] instanceof Date)row[0]=row[0].toISOString().slice(0,10).split('-').reverse().join('/');
+      // IDs longos como números podem ter sido arredondados pelo Excel.
+      check(row[7]==null||typeof row[7]==='string');
+    }
+    return rows;
+  }));
+  const dados=interpretarRegistro(...tabs);
+  console.log(`E26 Drive XLSX · ${dados.rows.length} publicações · ${tabs[1].length-1} linhas de agenda · ${dados.historico.length} temas`);
+  return dados;
+}
+
+export async function lerRegistro(api,{alternativa=registroDrive,autenticar=googleEditorial}={}){
+  const somenteLeitura=!api;
+  api??=await autenticar('spreadsheets.readonly');
   const qs=new URLSearchParams([['ranges',pub],['ranges',agenda],['valueRenderOption','FORMATTED_VALUE']]);
-  const {valueRanges}=await (await api(id+'/values:batchGet?'+qs)).json();
+  let response;
+  try { response=await api(id+'/values:batchGet?'+qs); }
+  catch(err){
+    if(!somenteLeitura || err.status!==403 || err.reason!=='SERVICE_DISABLED')throw err;
+    console.warn('::warning::E26 Sheets HTTP 403 SERVICE_DISABLED. Consultando o Registro real pelo Drive, somente leitura.');
+    return alternativa();
+  }
+  const {valueRanges}=await response.json();
   return interpretarRegistro(valueRanges?.[0]?.values,valueRanges?.[1]?.values);
 }
 
@@ -82,6 +110,7 @@ export async function planejar(rows,cards,comentarios){
   return {values,pendentes};
 }
 export async function reconciliar(api,cards,comentarios,escrever=false){
+  if(escrever && !api)throw Error("Escrita exige cliente Sheets");
   const {rows}=await lerRegistro(api);
   const {values,pendentes}=await planejar(rows,cards,comentarios);
   if(escrever&&values.length){

@@ -63,3 +63,17 @@ test('resposta perdida após append não duplica na tentativa seguinte',async()=
  assert.equal((await reconciliar(m.api,[card],comments,true)).linhas,0);
  assert.equal(m.count(),1);
 });
+
+import {lerRegistro} from './registro-mestre.mjs';
+test('E26 Sheets desativado permite exportação real apenas para leitura',async()=>{
+ const falha=async()=>{throw Object.assign(Error('indisponível'),{status:403,reason:'SERVICE_DISABLED'})};
+ const dados=interpretarRegistro(pub,agenda);
+ const deps={autenticar:async()=>falha,alternativa:async()=>dados};
+ assert.equal(await lerRegistro(undefined,deps),dados);
+ await assert.rejects(lerRegistro(falha,deps),/indisponível/);
+ await assert.rejects(reconciliar(undefined,[card],comments,true),/cliente Sheets/);
+});
+test('E26 não contorna negação de acesso nem usa reserva local para conciliar',async()=>{
+ const autenticar=async()=>async()=>{throw Object.assign(Error('negado'),{status:403})};
+ await assert.rejects(lerRegistro(undefined,{autenticar,alternativa:async()=>assert.fail()}),/negado/);
+});

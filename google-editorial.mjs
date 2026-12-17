@@ -24,7 +24,16 @@ export async function googleEditorial(scope, send = fetch) {
     const response = await send(root+path,{redirect:"error",signal:AbortSignal.timeout(20000),
       method:body?"POST":"GET", headers:{Authorization:"Bearer "+access,"Content-Type":"application/json"},
       body:body?JSON.stringify(body):undefined});
-    if (!response.ok) throw Error("Google HTTP "+response.status+([403,404].includes(response.status)?" — verificar acesso da conta ao arquivo":""));
+    if (!response.ok) {
+      // Registrar apenas códigos conhecidos, nunca o corpo da resposta.
+      const data=await response.json().catch(()=>null);
+      const reasons=data?.error?.details?.map?.(item=>item?.reason)??[];
+      const reason=['SERVICE_DISABLED','ACCESS_TOKEN_SCOPE_INSUFFICIENT','RATE_LIMIT_EXCEEDED','CONSUMER_INVALID'].find(r=>reasons.includes(r));
+      const error=Error("Google HTTP "+response.status+(reason?" "+reason:""));
+      error.reason=reason;
+      error.status=response.status;
+      throw error;
+    }
     return response;
   };
 }
