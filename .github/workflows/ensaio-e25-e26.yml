@@ -1,0 +1,41 @@
+name: E25 e E26 — janeiro em homologação
+on:
+  push:
+    branches: [homologacao/e25-e26-20261217]
+permissions:
+  contents: read
+jobs:
+  ensaio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - run: node --experimental-test-module-mocks --test cronograma-*.test.mjs publisher-canais*.test.mjs registro-mestre.test.mjs
+      - name: Cronograma de janeiro com fontes reais e sem gravação no Cockpit
+        id: fontes
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+        shell: bash
+        run: |
+          node cronograma.mjs --ano=2027 --mes=1 --dry-run --somente-fontes 2>&1 | tee "$RUNNER_TEMP/fontes.log"
+          grep -q '^E25 Drive ' "$RUNNER_TEMP/fontes.log"
+          grep -q '^E26 Registro Mestre ' "$RUNNER_TEMP/fontes.log"
+      - name: Simular E26 sem permissão de escrita no cliente
+        if: success() || failure() && steps.fontes.outcome == 'failure'
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          TRELLO_KEY: ${{ secrets.TRELLO_KEY }}
+          TRELLO_TOKEN: ${{ secrets.TRELLO_TOKEN }}
+        run: node sincronizar-registro.mjs
+      - name: Preservar motivos da reserva
+        if: always() && hashFiles('calendario/e25-reserva.jsonl') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: calendario-e25-${{ github.run_attempt }}
+          path: calendario/e25-reserva.jsonl

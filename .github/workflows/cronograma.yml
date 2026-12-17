@@ -49,11 +49,22 @@ jobs:
       - name: Instalar dependências
         run: npm install --no-audit --no-fund
       - name: Testar a programação dos feriados comemorativos
-        run: node --test cronograma-comemorativas.test.mjs cronograma-aderencia.test.mjs
+        run: node --test cronograma-*.test.mjs
       - name: Montar a pauta do mês seguinte
-        run: node cronograma.mjs ${{ github.event_name == 'push' && '--plano' || (github.event_name == 'workflow_dispatch' && inputs.previa) && '--dry-run' || '' }} ${{ github.event_name == 'workflow_dispatch' && inputs.dias != '' && format('--dias={0}', inputs.dias) || '' }}
+        run: |
+          args=()
+          if [[ -n "$DIAS" ]]; then args+=("--dias=$DIAS"); fi
+          node cronograma.mjs ${{ github.event_name == 'push' && '--plano' || (github.event_name == 'workflow_dispatch' && inputs.previa) && '--dry-run' || '' }} "${args[@]}"
         env:
+          DIAS: ${{ inputs.dias }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           TRELLO_KEY: ${{ secrets.TRELLO_KEY }}
           TRELLO_TOKEN: ${{ secrets.TRELLO_TOKEN }}
           COCKPIT_USER: ${{ secrets.COCKPIT_USER }}
           COCKPIT_PASSWORD: ${{ secrets.COCKPIT_PASSWORD }}
+      - name: Preservar ocorrências de reserva E25
+        if: always() && hashFiles('calendario/e25-reserva.jsonl') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: calendario-e25-${{ github.run_attempt }}
+          path: calendario/e25-reserva.jsonl
