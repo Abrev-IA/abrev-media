@@ -62,3 +62,9 @@ jobs:
           TRELLO_TOKEN: ${{ secrets.TRELLO_TOKEN }}
           COCKPIT_USER: ${{ secrets.COCKPIT_USER }}
           COCKPIT_PASSWORD: ${{ secrets.COCKPIT_PASSWORD }}
+      - name: Preservar ocorrências de reserva E25
+        if: always() && hashFiles('calendario/e25-reserva.jsonl') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: calendario-e25-${{ github.run_attempt }}
+          path: calendario/e25-reserva.jsonl

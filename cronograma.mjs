@@ -31,6 +31,8 @@
 import { datasMoveis, FERIADOS_FIXOS, mmdd, publicacaoComemorativa, especiaisDoMes, ESPECIAIS, saudacaoInstitucional, motivoSemAderencia } from "./calendario_regras.mjs";
 import { calendarioDoMes } from "./especiais-drive.mjs";
 import { login } from "./art_runner.mjs";
+import { lerRegistro } from "./registro-mestre.mjs";
+import { pathToFileURL } from "node:url";
 import { writeFile, mkdir } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -184,6 +186,7 @@ export function montarSlots(ano, mes, especiais) {
 
 async function editorialOficial(slots, ano, mes, pendentes = [], jaNoMes = []) {
   if (!slots.length) return [];
+  const historico = await historicoEditorial();
   const cookie = await login();
   const base = process.env.COCKPIT_BASE || "https://abrev-cockpit.administradorabrev.workers.dev";
   const pecas = [];
@@ -221,7 +224,7 @@ async function editorialOficial(slots, ano, mes, pendentes = [], jaNoMes = []) {
         const repetida = data.pecas.find((p) => pecas.some((q) => temaParecido(p.tema, q.tema)) || jaNoMes.some((t) => temaParecido(p.tema, t)));
         if (repetida) return [repetida.tema, "tema repetido no mês"];
         for (const p of data.pecas) { const m = motivoSemAderencia(p.tema, ano); if (m) return [p.tema, m]; }
-        for (const p of data.pecas) { const h = temaNoHistorico(p.tema); if (h) return [p.tema, `tema já usado em ${h.data} (${h.canal}): "${h.tema}"`]; }
+        for (const p of data.pecas) { const h = temaNoHistorico(p.tema, historico); if (h) return [p.tema, `tema já usado em ${h.data} (${h.canal}): "${h.tema}"`]; }
         return null;
       })();
       if (motivo) {
@@ -260,12 +263,25 @@ function palavras(t) {
     .replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter((w) => w.length > 2 && !PALAVRAS_VAZIAS.has(w)).map((w) => w.replace(/s$/, "")));
 }
 // Retrato do Registro Mestre de Publicações (calendario/historico_publicacoes.json).
-// Até a esteira ter credencial Google (E24), o retrato é atualizado à mão a cada rodada.
+// Reserva da montagem mensal. A conciliação só trabalha sobre o Registro real.
 export const HISTORICO = (() => {
   try {
     return JSON.parse(readFileSync(new URL("./calendario/historico_publicacoes.json", import.meta.url), "utf8")).temas || [];
   } catch { return []; }
 })();
+
+export async function historicoEditorial(ler = lerRegistro, avisar = console.warn) {
+  try {
+    const {historico, rows} = await ler();
+    console.log(`E26 Registro Mestre · ${rows.length} publicações · ${historico.length} temas`);
+    return historico;
+  } catch (err) {
+    const motivo = /^Google HTTP [0-9]{3}/.exec(err?.message)?.[0] || "leitura ou estrutura indisponível";
+    avisar(`::warning::E26 REGISTRO MESTRE — ${motivo}. Reserva calendario/historico_publicacoes.json (${HISTORICO.length} temas).`);
+    if (!HISTORICO.length) throw Error("E26 sem histórico online e sem reserva local válida");
+    return HISTORICO;
+  }
+}
 
 export function temaNoHistorico(tema, historico = HISTORICO) {
   return historico.find((h) => temaParecido(tema, h.tema)) || null;
@@ -320,7 +336,8 @@ async function criarCartao(nome, desc) {
 // EXECUÇÃO
 // ---------------------------------------------------------------------------
 
-async function run({ dryRun, refazer, modelo, plano, dias, mes, ano }) {
+async function run({ somenteFontes, dryRun, refazer, modelo, plano, dias, mes, ano }) {
+  if (somenteFontes && (!dryRun || dias?.length || modelo || plano)) throw Error("Use --somente-fontes apenas com --dry-run, sem filtros de dias, plano ou modelo.");
   let jaNoMes = [];
   let { slots, perdidos } = montarSlots(ano, mes, await calendarioDoMes(ano, mes));
   if (dias?.length) {
@@ -347,6 +364,11 @@ async function run({ dryRun, refazer, modelo, plano, dias, mes, ano }) {
   }
   if (!slots.length) throw new Error("o mês não rendeu nenhum slot — confira o calendário de feriados.");
 
+  if (somenteFontes) {
+    await historicoEditorial();
+    console.log("DRY-RUN fontes · calendário montado sem solicitar parecer A99 ou criar cartões.");
+    return;
+  }
   if (plano) return;
 
   if (modelo) {
@@ -472,7 +494,8 @@ const arg = (n) => {
 // rotina de artes encontrar os cards prontos quando rodar.
 const hoje = new Date();
 const proximo = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 1);
-run({
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) run({
+  somenteFontes: args.includes("--somente-fontes"),
   dryRun: args.includes("--dry-run"),
   refazer: args.includes("--refazer"),
   modelo: args.includes("--modelo"),
