@@ -51,8 +51,13 @@ jobs:
       - name: Testar a programação dos feriados comemorativos
         run: node --test cronograma-comemorativas.test.mjs cronograma-aderencia.test.mjs
       - name: Montar a pauta do mês seguinte
-        run: node cronograma.mjs ${{ github.event_name == 'push' && '--plano' || (github.event_name == 'workflow_dispatch' && inputs.previa) && '--dry-run' || '' }} ${{ github.event_name == 'workflow_dispatch' && inputs.dias != '' && format('--dias={0}', inputs.dias) || '' }}
+        run: |
+          args=()
+          if [[ -n "$DIAS" ]]; then args+=("--dias=$DIAS"); fi
+          node cronograma.mjs ${{ github.event_name == 'push' && '--plano' || (github.event_name == 'workflow_dispatch' && inputs.previa) && '--dry-run' || '' }} "${args[@]}"
         env:
+          DIAS: ${{ inputs.dias }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           TRELLO_KEY: ${{ secrets.TRELLO_KEY }}
           TRELLO_TOKEN: ${{ secrets.TRELLO_TOKEN }}
           COCKPIT_USER: ${{ secrets.COCKPIT_USER }}
