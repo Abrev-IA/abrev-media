@@ -29,6 +29,7 @@
 //      node --env-file=.env cronograma.mjs --mes=12 --ano=2026
 
 import { datasMoveis, FERIADOS_FIXOS, mmdd, publicacaoComemorativa, especiaisDoMes, ESPECIAIS, saudacaoInstitucional, motivoSemAderencia } from "./calendario_regras.mjs";
+import { calendarioDoMes } from "./especiais-drive.mjs";
 import { login } from "./art_runner.mjs";
 import { writeFile, mkdir } from "node:fs/promises";
 import { readFileSync } from "node:fs";
@@ -162,7 +163,7 @@ export function montarSlots(ano, mes, especiais) {
     throw new Error(`a planilha de datas especiais não cobre ${String(mes).padStart(2, "0")}/${ano} — atualize calendario_especiais.json antes de montar o mês.`);
   }
   for (const linha of esp || []) {
-    const especial = { ...linha, fonte: ESPECIAIS.fonte.fileId + "@" + ESPECIAIS.fonte.modifiedTime };
+    const especial = { ...linha, fonte: linha.fonte ?? ESPECIAIS.fonte.fileId + "@" + ESPECIAIS.fonte.modifiedTime };
     const slot = { dia: linha.dia, formato: linha.formato, gancho: linha.campanha, especial };
     if (linha.acao === "substitui") {
       const i = slots.findIndex((s) => s.dia === linha.dia);
@@ -321,7 +322,7 @@ async function criarCartao(nome, desc) {
 
 async function run({ dryRun, refazer, modelo, plano, dias, mes, ano }) {
   let jaNoMes = [];
-  let { slots, perdidos } = montarSlots(ano, mes);
+  let { slots, perdidos } = montarSlots(ano, mes, await calendarioDoMes(ano, mes));
   if (dias?.length) {
     slots = slots.filter((s) => dias.includes(s.dia));
     const faltam = dias.filter((d) => !slots.some((s) => s.dia === d));
