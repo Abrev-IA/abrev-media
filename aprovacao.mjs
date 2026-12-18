@@ -329,9 +329,23 @@ async function run({ enviarAgora, semMidia, mes, ano }) {
     return;
   }
 
+  // Trava de reenvio: o mês que já saiu (disparo manual antecipado, por exemplo) não sai de
+  // novo no agendamento do dia 20. APROVACAO_REENVIAR=1 força.
+  const chave = `${ano}-${dd(mes)}`;
+  const enviados = await lerEnviados();
+  if (enviados[chave] && process.env.APROVACAO_REENVIAR !== "1") {
+    console.log(`e-mail de ${chave} já enviado em ${enviados[chave].quando}; nada a fazer.`);
+    return;
+  }
+
   // Destinatários padrão. O e-mail do Mauricio fica de fora por ora, por decisão do Alan.
   const PADRAO = "adm@abrev.org, keila.berti@gmail.com";
-  const para = (process.env.APROVACAO_PARA || PADRAO).split(",").map((s) => s.trim()).filter(Boolean);
+  // Disparo manual pode trazer a lista em base64 (APROVACAO_PARA_B64), para os endereços
+  // não aparecerem em texto puro no log de um repositório público.
+  const manual = process.env.APROVACAO_PARA_B64
+    ? Buffer.from(process.env.APROVACAO_PARA_B64, "base64").toString("utf8") : "";
+  const para = (manual || process.env.APROVACAO_PARA || PADRAO).split(",").map((s) => s.trim()).filter(Boolean);
+  if (process.env.GITHUB_ACTIONS) for (const d of para) console.log(`::add-mask::${d}`);
   // Cópia sempre para quem administra: o disparo nunca sai sem você receber o que saiu.
   const copia = (process.env.APROVACAO_COPIA || "administradorabrev@gmail.com")
     .split(",").map((s) => s.trim()).filter(Boolean);
@@ -343,6 +357,13 @@ async function run({ enviarAgora, semMidia, mes, ano }) {
     html,
   });
   console.log(`enviado para: ${destinos.join(", ")}`);
+  enviados[chave] = { quando: new Date().toISOString(), destinatarios: destinos.length };
+  await writeFile(ENVIADOS, JSON.stringify(enviados, null, 2) + "\n");
+}
+
+const ENVIADOS = new URL("aprovacao_enviados.json", import.meta.url);
+async function lerEnviados() {
+  try { return JSON.parse(await readFile(ENVIADOS, "utf8")); } catch { return {}; }
 }
 
 const args = process.argv.slice(2);

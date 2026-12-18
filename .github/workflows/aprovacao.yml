@@ -17,6 +17,10 @@ on:
         description: "Só montar a prévia, sem enviar"
         type: boolean
         default: true
+      para_b64:
+        description: "Destinatários deste disparo, separados por vírgula, em base64 (opcional)"
+        type: string
+        default: ""
 
 permissions:
   contents: write           # o host de mídia grava as artes em media/
@@ -46,6 +50,17 @@ jobs:
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
           APROVACAO_PARA: ${{ secrets.APROVACAO_PARA }}
           APROVACAO_COPIA: ${{ secrets.APROVACAO_COPIA }}
+          APROVACAO_PARA_B64: ${{ inputs.para_b64 }}
+      - name: Registrar o envio (trava de reenvio)
+        if: success()
+        run: |
+          if [ -n "$(git status --porcelain aprovacao_enviados.json)" ]; then
+            git config user.name "Claude (ABREV)"
+            git config user.email "noreply@anthropic.com"
+            git add aprovacao_enviados.json
+            git commit -m "aprovacao: registra envio do e-mail mensal"
+            git pull --rebase origin main && git push origin HEAD:main
+          fi
       - name: Guardar a prévia do e-mail
         if: always()
         uses: actions/upload-artifact@v4
