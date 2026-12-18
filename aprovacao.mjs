@@ -248,7 +248,23 @@ function cliente(socket) {
 
 const b64 = (s) => Buffer.from(s, "utf8").toString("base64");
 
+// Envio pelo Make (cenário "ABREV e-mail mensal (dia 20)": webhook → Email pela caixa
+// adm@abrev.org na GoDaddy). Preferido quando MAKE_EMAIL_WEBHOOK_URL existe: dispensa
+// senha de app do Gmail. A URL do webhook é segredo e nunca vai para o log.
+async function enviarPeloMake({ para, copia, assunto, html }) {
+  const url = process.env.MAKE_EMAIL_WEBHOOK_URL;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ para, copia, assunto, html }),
+  });
+  const corpo = (await res.text()).slice(0, 200);
+  if (!res.ok) throw new Error(`Make recusou o envio: HTTP ${res.status} ${corpo}`);
+  return [...para, ...copia];
+}
+
 async function enviar({ para, copia, assunto, html }) {
+  if (process.env.MAKE_EMAIL_WEBHOOK_URL) return enviarPeloMake({ para, copia, assunto, html });
   const host = process.env.SMTP_HOST || "smtp.gmail.com";
   const port = Number(process.env.SMTP_PORT || 465);
   const user = process.env.SMTP_USER, pass = process.env.SMTP_PASS;
@@ -349,6 +365,7 @@ async function run({ enviarAgora, semMidia, mes, ano }) {
   // Cópia sempre para quem administra: o disparo nunca sai sem você receber o que saiu.
   const copia = (process.env.APROVACAO_COPIA || "administradorabrev@gmail.com")
     .split(",").map((s) => s.trim()).filter(Boolean);
+  if (manual) copia.length = 0; // disparo manual: só os destinatários pedidos
   if (!para.length) throw new Error("APROVACAO_PARA vazio — defina os destinatários antes de enviar.");
 
   const destinos = await enviar({

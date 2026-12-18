@@ -51,6 +51,7 @@ jobs:
           APROVACAO_PARA: ${{ secrets.APROVACAO_PARA }}
           APROVACAO_COPIA: ${{ secrets.APROVACAO_COPIA }}
           APROVACAO_PARA_B64: ${{ inputs.para_b64 }}
+          MAKE_EMAIL_WEBHOOK_URL: ${{ secrets.MAKE_EMAIL_WEBHOOK_URL }}
       - name: Registrar o envio (trava de reenvio)
         if: success()
         run: |
