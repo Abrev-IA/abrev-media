@@ -1,12 +1,12 @@
 {
-  "gerado_em": "2026-12-17T21:57:28.677Z",
+  "gerado_em": "2026-12-18T05:00:05.068Z",
   "fonte": "Trello (Calendário ABREV) + Graph API do Instagram",
   "aviso": "Graph API: Error validating access token: The session has been invalidated because the user changed their password or Facebook has changed the session for security reasons.",
   "resumo": {
     "rascunho": 45,
     "publicado": 10,
-    "erro": 4,
-    "agendado": 8
+    "erro": 6,
+    "agendado": 6
   },
   "estados": {
     "rascunho": "planejado, ainda sem aprovação",
@@ -493,7 +493,7 @@
       "hora_fonte": "agendada",
       "formato": "Reel",
       "tema": "O pós-venda que o cliente lembra",
-      "estado": "agendado",
+      "estado": "erro",
       "tem_arte": true,
       "link": null
     },
@@ -504,7 +504,7 @@
       "hora_fonte": "agendada",
       "formato": "Stories",
       "tema": "apoio ao Reel \"O pós-venda que o cliente lembra\"",
-      "estado": "agendado",
+      "estado": "erro",
       "tem_arte": true,
       "link": null
     },
