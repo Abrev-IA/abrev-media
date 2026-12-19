@@ -1,7 +1,7 @@
 {
-  "gerado_em": "2026-12-18T21:50:01.793Z",
+  "gerado_em": "2026-12-19T04:54:06.633Z",
   "fonte": "Trello (Calendário ABREV) + Graph API do Instagram",
-  "aviso": "Graph API: Error validating access token: The session has been invalidated because the user changed their password or Facebook has changed the session for security reasons.",
+  "aviso": "Graph API: Error validating access token: Session key is malformed because of invalid user id.",
   "resumo": {
     "rascunho": 45,
     "publicado": 10,
