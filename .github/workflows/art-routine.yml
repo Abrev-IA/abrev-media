@@ -10,7 +10,12 @@ name: Gerar artes do mês (calendário ABREV)
 on:
   schedule:
     - cron: "0 12 15-20 * *"   # todo dia 15 a 20, 12:00 UTC (~9h BRT)
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      refazer:
+        description: "Refazer as artes dos cards de Rascunho com data futura (troca as atuais)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -54,7 +59,7 @@ jobs:
         # o --local.
         id: local
         continue-on-error: true
-        run: node art_routine.mjs --local
+        run: node art_routine.mjs --local ${{ inputs.refazer && '--refazer' || '' }}
         env:
           TRELLO_KEY: ${{ secrets.TRELLO_KEY }}
           TRELLO_TOKEN: ${{ secrets.TRELLO_TOKEN }}
