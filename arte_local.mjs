@@ -120,7 +120,10 @@ export function paginasDoCard(card, { formato = "post", paginas = 3, foto = null
     // O "tema" do titulo de um card de story e anotacao interna — "apoio ao Carrossel
     // tal". Nao serve de manchete. A manchete sai do proprio texto da story: primeira
     // frase no titulo, o resto no subtitulo.
-    const linha = textoDeStory(card.desc) || primeiraFrase(partes[0] || "") || tema;
+    // Pauta do cronograma traz a story como legenda corrida ("Você sabia? <dado>"): fica o
+    // parágrafo inteiro, senão a peça sai só com o gancho. Hashtag é da legenda, não da arte.
+    const semTags = (partes[0] || "").replace(/(?:^|\s)#[\p{L}\p{N}_]+/gu, "").trim();
+    const linha = textoDeStory(card.desc) || semTags || tema;
     const f = frases(linha);
     const manchete = f[0] || linha;
     const resto = f.slice(1).join(" ").trim();
