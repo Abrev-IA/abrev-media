@@ -213,7 +213,7 @@ if (process.argv[1] && import.meta.url === (await import("node:url")).pathToFile
     const paginas = /carrossel/i.test(card.name) ? 3 : 1;
     const linha = (card.desc || "").split(/\r?\n/).find((l) => l.trim().toUpperCase().startsWith("[VISUAL]"));
     const visual = linha ? linha.replace(/\[VISUAL\]/i, "").trim() : null;
-    const achado = (visual ? await buscarImagem(visual, { minimo: 1, excluir: usadas }) : null)
+    const achado = (visual ? await buscarImagem(visual, { minimo: 1, excluir: usadas, contexto: card.name }) : null)
       || await imagemPadrao({ excluir: usadas }) || await imagemPadrao();
     if (achado) usadas.push(achado.meta.arquivo);
     const saidas = await renderizarCard(card, { formato: story ? "story" : "post", paginas, foto: achado?.arquivo, variante: Number(card.name.slice(0, 2)) || 0 }, destino);

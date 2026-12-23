@@ -74,14 +74,19 @@ const palavrasDaFoto = (it) => it.tags_visuais
 
 // Busca por sobreposição de palavras entre o pedido e as tags. Devolve o melhor item
 // acima do limiar, ou null — e null é o sinal de que vale gerar uma imagem nova.
-export async function buscarImagem(texto, { minimo = 1, excluir = [] } = {}) {
+//
+// `evitar` na foto é a restrição de uso dada pelo Alan na curadoria (E23): se o pedido ou o
+// contexto (título do card) citar uma dessas palavras, a foto não entra.
+export async function buscarImagem(texto, { minimo = 1, excluir = [], contexto = "" } = {}) {
   const alvo = new Set(palavras(texto));
+  const assunto = new Set([...alvo, ...palavras(contexto)]);
   if (!alvo.size) return null;
   const itens = await lerIndice();
   const candidatos = [];
   for (const it of itens) {
     if (excluir.includes(it.arquivo)) continue;
     if (it.adequada === false) continue;
+    if ((it.evitar || []).some((p) => assunto.has(semAcento(p)))) continue;
     const tags = new Set(palavrasDaFoto(it));
     let score = 0;
     for (const p of alvo) if (tags.has(p)) score++;
@@ -225,9 +230,16 @@ if (process.argv[1] && import.meta.url === (await import("node:url")).pathToFile
     const { execFileSync } = await import("node:child_process");
     const ff = (await import("ffmpeg-static")).default;
     const ok = (await lerIndice()).filter((i) => i.adequada !== false);
+    // As fotos da curadoria (E23) só existem no repositório, não em banco_imagens/. Sem
+    // guardá-las antes do rm, regerar a pasta apagaria o que o Alan aprovou.
+    const noRunner = JSON.parse(await readFile(join(RUNNER, "index.json"), "utf8").catch(() => "[]"));
+    const curadas = [];
+    for (const i of noRunner.filter((x) => x.curadoria && !ok.some((o) => o.arquivo === x.arquivo)))
+      curadas.push({ i, bytes: await readFile(join(RUNNER, i.arquivo)) });
     await rm(RUNNER, { recursive: true, force: true });
     await mkdir(RUNNER, { recursive: true });
     const saida = [];
+    for (const { i, bytes } of curadas) { await writeFile(join(RUNNER, i.arquivo), bytes); saida.push(i); }
     for (const i of ok) {
       const nome = i.arquivo.replace(/.(png|webp|jpe?g)$/i, ".jpg");
       execFileSync(ff, ["-y", "-loglevel", "error", "-i", join(DIR, i.arquivo),

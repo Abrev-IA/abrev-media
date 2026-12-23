@@ -412,10 +412,10 @@ async function run(listId = LIST_RASCUNHO, { dryRun = false, refazer = false, re
       // excluir o que já saiu nesta rodada: sem isso a foto de maior pontuação ganha
       // sempre, porque o score domina o desempate por uso, e o mês inteiro sai com a
       // mesma imagem — medido: 36 cards receberiam 3 fotos distintas.
-      let achado = bco ? await bco.buscarImagem(consulta, { minimo: visual ? 1 : 2, excluir: fotosUsadas }).catch(() => null) : null;
+      let achado = bco ? await bco.buscarImagem(consulta, { minimo: visual ? 1 : 2, excluir: fotosUsadas, contexto: card.name }).catch(() => null) : null;
       // Esgotadas as inéditas, repete a melhor em vez de ficar sem foto: repetir é ruim,
       // não ter imagem é pior.
-      if (!achado && bco) achado = await bco.buscarImagem(consulta, { minimo: visual ? 1 : 2 }).catch(() => null);
+      if (!achado && bco) achado = await bco.buscarImagem(consulta, { minimo: visual ? 1 : 2, contexto: card.name }).catch(() => null);
       // Nada no tema: entra a institucional, também sem repetir dentro da rodada.
       if (!achado && bco) {
         achado = await bco.imagemPadrao({ excluir: fotosUsadas }).catch(() => null)
