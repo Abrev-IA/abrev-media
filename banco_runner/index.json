@@ -3995,5 +3995,132 @@
       "perda",
       "perdas"
     ]
+  },
+  {
+    "arquivo": "ap-6278754.jpg",
+    "tags": [
+      "celular",
+      "executivos",
+      "gestao",
+      "escritorio",
+      "mesa",
+      "tecnologia"
+    ],
+    "origem": "Licença Pexels",
+    "criadoEm": "2026-12-23",
+    "w": 3600,
+    "h": 2025,
+    "credito": "Artem Podrez",
+    "fonte": "https://www.pexels.com/photo/person-holding-black-iphone-and-pen-6278754/",
+    "usos": 0,
+    "descricao": "Mãos com celular mostrando o símbolo da ABREV, sobre mesa escura",
+    "tags_visuais": "celular, executivos, gestao, escritorio, mesa, tecnologia",
+    "adequada": true,
+    "anotadaEm": "2026-12-23",
+    "curadoria": "E23",
+    "sha256Original": "3931d49468fd26005e89d5f5b0f40bdfbd09981567d6bcb44da7ac8c09522c32",
+    "edicao": "símbolo da ABREV aplicado na tela"
+  },
+  {
+    "arquivo": "ap-6373208.jpg",
+    "tags": [
+      "celular",
+      "tecnologia",
+      "aplicativo",
+      "facilidade",
+      "digital"
+    ],
+    "origem": "Licença Pexels",
+    "criadoEm": "2026-12-23",
+    "w": 3600,
+    "h": 2400,
+    "credito": "KATRIN BOLOVTSOVA",
+    "fonte": "https://www.pexels.com/photo/a-person-holding-a-smartphone-with-a-blank-screen-6373208/",
+    "usos": 0,
+    "descricao": "Mão segurando celular com o símbolo da ABREV na tela",
+    "tags_visuais": "celular, tecnologia, aplicativo, facilidade, digital",
+    "adequada": true,
+    "anotadaEm": "2026-12-23",
+    "curadoria": "E23",
+    "sha256Original": "c74b647a0c31b5de1ef1aaab8743360ec86fe7737bc3776f2a204790f8f4e4ac",
+    "edicao": "símbolo da ABREV aplicado na tela"
+  },
+  {
+    "arquivo": "ap-6278754-tela-branca.jpg",
+    "tags": [
+      "celular",
+      "tela em branco",
+      "base"
+    ],
+    "origem": "Licença Pexels",
+    "criadoEm": "2026-12-23",
+    "w": 3600,
+    "h": 2025,
+    "credito": "Artem Podrez",
+    "fonte": "https://www.pexels.com/photo/person-holding-black-iphone-and-pen-6278754/",
+    "usos": 0,
+    "descricao": "Mãos com celular de tela branca, sobre mesa escura",
+    "tags_visuais": "celular, tela em branco, base",
+    "adequada": false,
+    "anotadaEm": "2026-12-23",
+    "curadoria": "E23",
+    "sha256Original": "3931d49468fd26005e89d5f5b0f40bdfbd09981567d6bcb44da7ac8c09522c32",
+    "motivo": "Base para aplicar outro conteúdo na tela; não entra sozinha em arte."
+  },
+  {
+    "arquivo": "ap-6373208-tela-branca.jpg",
+    "tags": [
+      "celular",
+      "tela em branco",
+      "base"
+    ],
+    "origem": "Licença Pexels",
+    "criadoEm": "2026-12-23",
+    "w": 3600,
+    "h": 2400,
+    "credito": "KATRIN BOLOVTSOVA",
+    "fonte": "https://www.pexels.com/photo/a-person-holding-a-smartphone-with-a-blank-screen-6373208/",
+    "usos": 0,
+    "descricao": "Mão segurando celular de tela branca",
+    "tags_visuais": "celular, tela em branco, base",
+    "adequada": false,
+    "anotadaEm": "2026-12-23",
+    "curadoria": "E23",
+    "sha256Original": "c74b647a0c31b5de1ef1aaab8743360ec86fe7737bc3776f2a204790f8f4e4ac",
+    "motivo": "Base para aplicar outro conteúdo na tela; não entra sozinha em arte."
+  },
+  {
+    "arquivo": "ap-6613916.jpg",
+    "tags": [
+      "entrega",
+      "sacola",
+      "assinatura",
+      "recebimento",
+      "cliente"
+    ],
+    "origem": "Licença Pexels",
+    "criadoEm": "2026-12-23",
+    "w": 2400,
+    "h": 1601,
+    "credito": "Mikhail Nilov",
+    "fonte": "https://www.pexels.com/photo/6613916/",
+    "usos": 0,
+    "descricao": "Assinatura de recebimento de entrega com sacolas kraft",
+    "tags_visuais": "entrega, sacola, assinatura, recebimento, cliente",
+    "adequada": true,
+    "anotadaEm": "2026-12-23",
+    "curadoria": "E23",
+    "sha256Original": "06bd9050dfa29c9228e3a7b225a35337b76f6f7b9e3b8d1c7b0f3cca1801ea72",
+    "edicao": "texto do recibo desfocado",
+    "evitar": [
+      "devolucao",
+      "devolucoes",
+      "devolver",
+      "devolvido",
+      "troca",
+      "trocas",
+      "reversa",
+      "retorno"
+    ]
   }
 ]
