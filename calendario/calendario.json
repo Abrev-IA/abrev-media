@@ -1,12 +1,12 @@
 {
-  "gerado_em": "2026-12-24T13:39:54.154Z",
+  "gerado_em": "2026-12-24T22:43:36.841Z",
   "fonte": "Trello (Calendário ABREV) + Graph API do Instagram",
   "aviso": "Graph API: Error validating access token: Session key is malformed because of invalid user id.",
   "resumo": {
     "rascunho": 45,
     "publicado": 10,
-    "erro": 8,
-    "agendado": 4
+    "erro": 9,
+    "agendado": 3
   },
   "estados": {
     "rascunho": "planejado, ainda sem aprovação",
@@ -537,7 +537,7 @@
       "hora_fonte": "agendada",
       "formato": "Estático",
       "tema": "Feliz Natal!",
-      "estado": "agendado",
+      "estado": "erro",
       "tem_arte": true,
       "link": null
     },
