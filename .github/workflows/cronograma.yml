@@ -9,16 +9,6 @@ name: Montar cronograma do mês seguinte (dia 12)
 #
 # O cockpit exige notas oficiais e parecer A99 antes de devolver a pauta.
 on:
-  push:
-    branches: [main]
-    paths:
-      - cronograma.mjs
-      - calendario_regras.mjs
-      - cronograma-comemorativas.test.mjs
-      - cronograma-aderencia.test.mjs
-      - .github/workflows/cronograma.yml
-  schedule:
-    - cron: "0 12 12 * *"   # todo dia 12, 12:00 UTC (~9h BRT)
   workflow_dispatch:
     inputs:
       previa:
@@ -27,6 +17,11 @@ on:
         default: true
       dias:
         description: "Refazer só estes dias (ex.: 12,19,22,28). Vazio = mês inteiro"
+        type: string
+        default: ""
+
+      mes:
+        description: "Mês da prévia (1 a 12). Vazio = mês seguinte"
         type: string
         default: ""
 
@@ -54,9 +49,10 @@ jobs:
         run: |
           args=()
           if [[ -n "$DIAS" ]]; then args+=("--dias=$DIAS"); fi
-          node cronograma.mjs ${{ github.event_name == 'push' && '--plano' || (github.event_name == 'workflow_dispatch' && inputs.previa) && '--dry-run' || '' }} "${args[@]}"
+          node cronograma.mjs --dry-run "${args[@]}"
         env:
           DIAS: ${{ inputs.dias }}
+          CRONOGRAMA_MES: ${{ inputs.mes }}
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           TRELLO_KEY: ${{ secrets.TRELLO_KEY }}
           TRELLO_TOKEN: ${{ secrets.TRELLO_TOKEN }}
