@@ -215,9 +215,12 @@ async function editorialOficial(slots, ano, mes, pendentes = [], jaNoMes = []) {
       const data = await response.json().catch(()=>({error:"O cockpit interrompeu o parecer (HTTP "+response.status+")."}));
       const dispensa = !!slots[index].especial?.dispensaLastro;
       if (!response.ok || !Array.isArray(data.pecas) || data.pecas.some(p=>(!dispensa&&!/^BIB_\d+$/.test(p.bib))||!/^[a-f0-9]{64}$/.test(p.prova))) {
-        // Sem lastro ou sem aprovação da A99: não adianta insistir aqui, a peça fica pendente.
+        // Sem lastro, sem aprovação da A99 ou queda do cockpit: pede outra pauta para o mesmo dia.
+        // O critério da A99 não muda; esgotadas as tentativas, a peça fica pendente.
         ultimoMotivo = String(data.error || "Pauta sem parecer A99 e nota oficial.").slice(0, 400);
-        break;
+        console.log(`Pauta de ${slots[index].dia}/${mes} sem aprovação (tentativa ${tentativa}/${TENTATIVAS}): ${ultimoMotivo.slice(0, 200)}`);
+        if (![409, 502, 503, 504].includes(response.status)) break;
+        continue;
       }
       // Travas locais. Trocar título ou formato não basta (Manual).
       const motivo = (() => {

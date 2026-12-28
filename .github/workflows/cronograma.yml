@@ -30,6 +30,11 @@ on:
         type: string
         default: ""
 
+      mes:
+        description: "Mês a montar (1 a 12). Vazio = mês seguinte"
+        type: string
+        default: ""
+
 permissions:
   contents: read
 
@@ -40,7 +45,7 @@ concurrency:
 jobs:
   cronograma:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -57,6 +62,7 @@ jobs:
           node cronograma.mjs ${{ github.event_name == 'push' && '--plano' || (github.event_name == 'workflow_dispatch' && inputs.previa) && '--dry-run' || '' }} "${args[@]}"
         env:
           DIAS: ${{ inputs.dias }}
+          CRONOGRAMA_MES: ${{ inputs.mes }}
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           TRELLO_KEY: ${{ secrets.TRELLO_KEY }}
           TRELLO_TOKEN: ${{ secrets.TRELLO_TOKEN }}
