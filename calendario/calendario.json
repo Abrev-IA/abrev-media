@@ -1,12 +1,12 @@
 {
-  "gerado_em": "2026-12-29T14:53:00.234Z",
+  "gerado_em": "2026-12-29T23:24:41.956Z",
   "fonte": "Trello (Calendário ABREV) + Graph API do Instagram",
   "aviso": "Graph API: Error validating access token: Session key is malformed because of invalid user id.",
   "resumo": {
     "rascunho": 27,
     "publicado": 10,
-    "erro": 9,
-    "agendado": 21
+    "erro": 11,
+    "agendado": 19
   },
   "estados": {
     "rascunho": "planejado, ainda sem aprovação",
@@ -548,7 +548,7 @@
       "hora_fonte": "agendada",
       "formato": "Stories",
       "tema": "apoio ao Carrossel \"A onda de trocas começou\"",
-      "estado": "agendado",
+      "estado": "erro",
       "tem_arte": true,
       "link": null
     },
@@ -559,7 +559,7 @@
       "hora_fonte": "agendada",
       "formato": "Carrossel",
       "tema": "A onda de trocas começou",
-      "estado": "agendado",
+      "estado": "erro",
       "tem_arte": true,
       "link": null
     },
