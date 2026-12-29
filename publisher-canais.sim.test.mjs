@@ -113,3 +113,31 @@ test("B1.6: outra rodada publicou o Instagram depois da coleta; o estado vem do 
   assert.equal(posts.li, antesLi + 1);
   assert.equal(card.idList, LIST.publicado);
 });
+
+test("Instagram em pausa: sai só no LinkedIn; falha do LinkedIn refaz só ele", async () => {
+  const antesIg = posts.ig, antesLi = posts.li;
+  process.env.INSTAGRAM_PAUSADO = "true";
+  try {
+    card.idList = LIST.agendado; card.labels = []; card.comentarios = []; card.desc = "Legenda.\n[VISUAL] w"; liFalha = true;
+    await run(false);
+    assert.equal(card.idList, LIST.agendado);
+    assert.match(card.comentarios.at(-1), /Instagram: não publicado \(em pausa\)/);
+    liFalha = false;
+    await run(false);
+    assert.equal(posts.ig, antesIg); assert.equal(posts.li, antesLi + 1);
+    assert.equal(card.idList, LIST.publicado);
+    assert.equal(card.desc.match(/\[CANAL\] instagram dispensado/g).length, 1);
+  } finally { delete process.env.INSTAGRAM_PAUSADO; }
+});
+
+test("Instagram em pausa: Stories vai para Erro sem publicar nada", async () => {
+  const antesIg = posts.ig, antesLi = posts.li, nome = card.name;
+  process.env.INSTAGRAM_PAUSADO = "true";
+  try {
+    card.idList = LIST.agendado; card.name = "15/12 · Stories · Teste"; card.desc = "x\n[VISUAL] w";
+    await run(false);
+    assert.equal(posts.ig, antesIg); assert.equal(posts.li, antesLi);
+    assert.equal(card.idList, LIST.erro);
+    assert.match(card.comentarios.at(-1), /Instagram em pausa/);
+  } finally { delete process.env.INSTAGRAM_PAUSADO; card.name = nome; }
+});

@@ -182,6 +182,14 @@ export function canaisDoCard({ story, temImagem, agendamentoCockpit }) {
   return story || !temImagem || agendamentoCockpit ? ["instagram"] : ["instagram", "linkedin"];
 }
 
+// PAUSA DO INSTAGRAM (29/12/2026). A Meta desabilitou a @abrev_org. Com INSTAGRAM_PAUSADO=true
+// (publish.yml) nada é enviado ao Instagram: card que também vai ao LinkedIn sai só lá e grava
+// "[CANAL] instagram dispensado"; card só de Instagram vai para Erro, e não fica vencido em
+// Agendado, para não sair tudo de uma vez quando a pausa acabar.
+export function instagramPausado() {
+  return process.env.INSTAGRAM_PAUSADO === "true";
+}
+
 async function gravarCanal(card, canal, estado, detalhe) {
   const { key, token } = tauth();
   const atual = await trello(`/cards/${card.id}`, { params: { fields: "desc" } });
@@ -286,11 +294,19 @@ async function publishCard(card) {
     const canais = canaisDoCard({ story, temImagem: imgs.length > 0, agendamentoCockpit: !!hashes });
     const resultado = { canais, ids: [], linkedin: null, linkedinFalhou: false };
 
+    const pausado = instagramPausado();
+    if (pausado && !canais.includes("linkedin")) throw new Error("Instagram em pausa (conta desabilitada); este card só sai no Instagram. Nada foi publicado.");
+    if (pausado && !process.env.LINKEDIN_API_URL && !process.env.LINKEDIN_WEBHOOK_URL) throw new Error("Instagram em pausa e LinkedIn sem configuração. Nada foi publicado.");
+
     // B1.6: o estado dos canais vem do card relido, para uma rodada concorrente não repostar.
     const est = estadoCanais((await conferirAntes(card, "Instagram")).desc);
     if (est.instagram?.estado === "publicado") {
       resultado.ids = est.instagram.detalhe.split(" ")[0].split(",").filter(Boolean);
       console.log(`  Instagram já publicado antes (${resultado.ids.join(",")}) — retomando só o que falta.`);
+    } else if (est.instagram?.estado === "dispensado") {
+      console.log("  Instagram dispensado antes — só o que falta.");
+    } else if (pausado) {
+      await gravarCanal(card, "instagram", "dispensado", `conta desabilitada ${new Date().toISOString()}`);
     } else {
       // Story: cada anexo é uma story própria, publicada na ordem do card. Não é
       // carrossel — o Instagram não tem carrossel de story, tem sequência.
@@ -361,7 +377,7 @@ export async function run(dry) {
     try {
       const r = await publishCard(card);
       // Story não tem permalink público; igPermalink cai no fallback de media_id.
-      const permalink = (await Promise.all(r.ids.map(igPermalink))).join(" · ");
+      const permalink = (await Promise.all(r.ids.map(igPermalink))).join(" · ") || "Instagram: não publicado (em pausa)";
       if (r.linkedinFalhou) {
         // Sucesso parcial: o card NÃO vai para Publicado. Fica em Agendado e a próxima
         // rodada (15 min) refaz só o LinkedIn; esgotadas as tentativas, vai para Erro.
@@ -369,7 +385,7 @@ export async function run(dry) {
         const esgotou = tent >= MAX_TENTATIVAS_CANAL;
         if (esgotou) await trello(`/cards/${card.id}`, { method: "PUT", params: { idList: LISTS.erro } });
         await trello(`/cards/${card.id}/actions/comments`, { method: "POST", params: { text:
-          `⚠️ Publicação parcial. Instagram: publicado (${permalink}). ${r.linkedin} — tentativa ${tent}/${MAX_TENTATIVAS_CANAL}. ` +
+          `⚠️ Publicação parcial. ${r.ids.length ? `Instagram: publicado (${permalink})` : permalink}. ${r.linkedin} — tentativa ${tent}/${MAX_TENTATIVAS_CANAL}. ` +
           (esgotou ? "Card movido para Erro. Ao devolvê-lo para Agendado, só o LinkedIn é refeito (o Instagram não é repostado)."
                    : "O card continua em Agendado e a próxima rodada refaz só o LinkedIn.") } });
         console.log(`PARCIAL: "${n}" -> ${permalink} | ${r.linkedin} (${tent}/${MAX_TENTATIVAS_CANAL})`);

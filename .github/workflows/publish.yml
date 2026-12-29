@@ -41,6 +41,9 @@ jobs:
         env:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          # Conta @abrev_org desabilitada pela Meta em 19/12/2026: publica só no LinkedIn.
+          # Quando a conta voltar (e com token novo), troque para "false".
+          INSTAGRAM_PAUSADO: "true"
           GITHUB_TOKEN: ${{ github.token }}
           MEDIA_REPO: Abrev-IA/abrev-media
           MEDIA_BRANCH: main
