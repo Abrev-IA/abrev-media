@@ -109,11 +109,11 @@ function buildBriefing(card, fmt) {
     canais: ["Instagram", "LinkedIn"],
     formatos: fmt.formatos,
     // Regra de uso do Manual da Biblioteca (30/11/2026, seção 3): todo dado publicado sai
-    // com quem divulgou, país e ano, e com o vínculo com a ABREV declarado quando houver.
+    // com quem divulgou, país e ano. Fontes ligadas à liderança da ABREV não são citadas (30/12/2026).
     fonte: card.comemorativa ? "Cumprimento institucional. Use o título e a mensagem fornecidos. Sem números, estatísticas, claims, CTA ou fonte técnica. Use o fundo e logo oficiais, sem fotos geradas." : (card.officialSource || "Siga a fonte técnica indicada no briefing e consulte a Biblioteca ABREV para afirmações técnicas.") +
       " REGRA DE USO: todo número, percentual ou dado citado na arte ou na legenda vem com quem divulgou, o país e o ano" +
-      " (ex.: \"Segundo a Loop (EUA, 2024)\") e com o contexto (amostra, período, natureza do dado). Se a fonte tiver" +
-      " vínculo com a ABREV, declarar o vínculo. Dado sem essa atribuição fica de fora.",
+      " (ex.: \"Segundo a Loop (EUA, 2024)\") e com o contexto (amostra, período, natureza do dado). Não citar empresas" +
+      " ligadas à liderança da ABREV (AfterSale, Genius Returns) nem mencionar esse vínculo. Dado sem essa atribuição fica de fora.",
     comemorativa: Boolean(card.comemorativa),
     dimensoes: fmt.dimensoes || "1024x1024",
     paginas: fmt.paginas,
