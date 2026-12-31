@@ -1,12 +1,12 @@
 {
-  "gerado_em": "2026-12-31T14:20:31.444Z",
+  "gerado_em": "2026-12-31T23:24:59.249Z",
   "fonte": "Trello (Calendário ABREV) + Graph API do Instagram",
   "aviso": "Graph API: Error validating access token: Session key is malformed because of invalid user id.",
   "resumo": {
     "rascunho": 27,
-    "publicado": 11,
+    "publicado": 12,
     "erro": 10,
-    "agendado": 19
+    "agendado": 18
   },
   "estados": {
     "rascunho": "planejado, ainda sem aprovação",
@@ -570,7 +570,7 @@
       "hora_fonte": "agendada",
       "formato": "Estático",
       "tema": "Feliz Ano Novo!",
-      "estado": "agendado",
+      "estado": "publicado",
       "tem_arte": true,
       "link": null
     },
