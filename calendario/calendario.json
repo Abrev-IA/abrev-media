@@ -1,5 +1,5 @@
 {
-  "gerado_em": "2026-12-31T23:24:59.249Z",
+  "gerado_em": "2027-01-01T06:29:38.507Z",
   "fonte": "Trello (Calendário ABREV) + Graph API do Instagram",
   "aviso": "Graph API: Error validating access token: Session key is malformed because of invalid user id.",
   "resumo": {
@@ -432,17 +432,6 @@
       "link": null
     },
     {
-      "id": "6af611b0c5358302ccd56ff6",
-      "data": "2026-12-11",
-      "hora": "08:00",
-      "hora_fonte": "prevista pela tabela",
-      "formato": "Newsletter",
-      "tema": "Reversa no pico: o que dezembro ensina",
-      "estado": "rascunho",
-      "tem_arte": true,
-      "link": null
-    },
-    {
       "id": "6af611b0219be1c1cd5cd7ab",
       "data": "2026-12-11",
       "hora": "08:00",
@@ -791,6 +780,17 @@
       "formato": "Stories",
       "tema": "apoio ao Carrossel \"Como a logística reversa na era do comércio agêntico pode transformar a reputação das marcas no Brasil?\"",
       "estado": "agendado",
+      "tem_arte": true,
+      "link": null
+    },
+    {
+      "id": "6af611b0c5358302ccd56ff6",
+      "data": "2027-12-11",
+      "hora": "08:00",
+      "hora_fonte": "prevista pela tabela",
+      "formato": "Newsletter",
+      "tema": "Reversa no pico: o que dezembro ensina",
+      "estado": "rascunho",
       "tem_arte": true,
       "link": null
     }
